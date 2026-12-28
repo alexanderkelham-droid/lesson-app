@@ -32,11 +32,12 @@ export default function StudentAlertsCard({ studentId, studentName, onRecordLess
     try {
       await fn()
       setNotice(done)
-      load(); onChanged?.()
     } catch (e) {
       setError(e.response?.data?.error || 'That didn’t work, please try again')
     } finally {
       setBusyId(null)
+      // Reload either way: a bulk action may have half-finished
+      load(); onChanged?.()
     }
   }
 
@@ -68,6 +69,7 @@ export default function StudentAlertsCard({ studentId, studentName, onRecordLess
         </p>
         <div className="flex items-center gap-2">
           {notice && <span role="status" className="text-xs text-forest-700">{notice}</span>}
+          {error && <span role="alert" className="text-xs text-red-700">{error}</span>}
           <button type="button" onClick={resume} disabled={busyId === 'resume'} className="btn-ghost btn-sm">Turn warnings back on</button>
         </div>
       </div>

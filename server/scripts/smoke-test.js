@@ -464,6 +464,8 @@ async function main() {
     check('paused student is not flagged', !p1.flagged && p1.paused && p1.pausedAlerts.includes('no_recent_work'));
     const ended = diagnoseStudent({ lessonDays: [{}], alertsPausedUntil: daysAgo(2) }, plan, now);
     check('a pause that just ended restarts the clock', !ended.flagged, ended.alerts);
+    const hidden = diagnoseStudent({ lessonDays: [{}], alertsPausedUntil: daysAgo(2), alertsPausedReason: 'checked' }, plan, now);
+    check('"hide for 7 days" comes straight back if still nothing recorded', hidden.flagged && hidden.alerts[0].lessons.length === 2, hidden.alerts);
     const low = diagnoseStudent({}, { items: [{ id: 1, status: 'completed', sheetId: 5, sheet: { title: 'Fractions' }, studentResponses: [{ score: 40, createdAt: now }] }], sessions: [] }, now);
     check('low score lists the weakest work', low.alerts[0]?.code === 'low_score' && low.alerts[0].lowest[0].title === 'Fractions');
 

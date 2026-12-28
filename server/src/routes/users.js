@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const prisma = require('../prisma');
 const { auth, requireRole } = require('../middleware/auth');
 const { httpError, parseId, validateIdParam, isValidDayOfWeek, isValidLessonTime, tutorPlanWhere } = require('../lib/access');
-const { refreshStudentSessions } = require('../lib/recurring-sessions');
+const { refreshStudentSessions, ensureRecurringSessions } = require('../lib/recurring-sessions');
 const { alertPlanInclude, diagnoseStudent } = require('../lib/student-alerts');
 const { cancelLessonSession } = require('../lib/lessons');
 const { zonedDayRange, zonedDateKey } = require('../lib/time');
@@ -373,20 +373,31 @@ router.post('/alerts/pause', requireRole('manager', 'tutor'), async (req, res, n
     const { end: until } = zonedDayRange(req.body.until);
     const now = new Date();
     if (until <= now) throw httpError(400, 'The pause has to end in the future');
-    if (until > new Date(now.getTime() + 120 * 24 * 60 * 60 * 1000)) throw httpError(400, 'Warnings can be paused for up to 4 months');
+    if (until > new Date(now.getTime() + 121 * 24 * 60 * 60 * 1000)) throw httpError(400, 'Warnings can be paused for up to 4 months');
     await prisma.user.updateMany({ where: { id: { in: ids } }, data: { alertsPausedUntil: until, alertsPausedReason: reason } });
 
     let cancelled = 0;
     if (req.body.cancelLessons) {
       const from = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body.from || '')) ? zonedDayRange(req.body.from).start : zonedDayRange(zonedDateKey(new Date())).start;
+      // Tutors only cancel lessons in their own plans
+      const planWhere = { studentId: { in: ids }, status: { not: 'completed' }, ...(req.user.role === 'tutor' && { tutorId: req.user.userId }) };
+      // Make sure the weekly lessons exist past the end of the break first, so
+      // cancelling doesn't regenerate a lesson inside it and the moved work
+      // lands on the first lesson after it
+      const weeks = Math.ceil((until - now) / (7 * 24 * 60 * 60 * 1000)) + 2;
+      for (const p of await prisma.lessonPlan.findMany({ where: planWhere, select: { id: true } })) {
+        await ensureRecurringSessions(p.id, Math.max(8, weeks));
+      }
       const sessions = await prisma.lessonSession.findMany({
         where: {
-          lessonPlan: { studentId: { in: ids } },
+          lessonPlan: planWhere,
           attendedAt: null, groupSessionId: null,
           scheduledAt: { gte: from, lte: until },
           items: { none: { status: 'completed' } },
         },
-        orderBy: { scheduledAt: 'desc' }, // latest first, so work moves straight past the break
+        // Earliest first: each lesson's work moves on to the next, ending at
+        // the first lesson after the break
+        orderBy: { scheduledAt: 'asc' },
         select: { id: true, lessonPlanId: true, scheduledAt: true, notes: true },
       });
       for (const s of sessions) { await cancelLessonSession(s, 'next'); cancelled++; }

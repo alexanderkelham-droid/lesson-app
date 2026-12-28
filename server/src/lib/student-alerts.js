@@ -57,8 +57,11 @@ function diagnoseStudent(student, plan, now = new Date()) {
 
   const alerts = [];
 
-  // 1. No recent work. A pause that has ended restarts the clock.
-  const baseline = [lastActivity, pausedUntil && pausedUntil <= now ? pausedUntil : null].filter(Boolean)
+  // 1. No recent work. A holiday/illness pause that has ended restarts the
+  //    clock; "hide for 7 days" (checked) doesn't, so it comes straight back
+  //    if still nothing has been recorded.
+  const restarts = pausedUntil && pausedUntil <= now && student.alertsPausedReason !== 'checked';
+  const baseline = [lastActivity, restarts ? pausedUntil : null].filter(Boolean)
     .reduce((a, b) => (!a || b > a ? b : a), null);
   if (lastActivity && baseline && baseline < new Date(now.getTime() - NO_WORK_DAYS * DAY)) {
     const missed = pastSessions.filter(s => s.scheduledAt > baseline && !s.attendedAt && s.items.length === 0);

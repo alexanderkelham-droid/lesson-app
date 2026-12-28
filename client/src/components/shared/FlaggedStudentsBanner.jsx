@@ -57,20 +57,21 @@ export default function FlaggedStudentsBanner({ students, basePath, onChanged })
     try {
       await fn()
       setNotice(done)
-      onChanged?.()
+      return true
     } catch (e) {
       setError(e.response?.data?.error || 'That didn’t work, please try again')
-    } finally { setBusy(false) }
+      return false
+    } finally { setBusy(false); onChanged?.() }
   }
 
   const hideForWeek = list => run(
     () => api.post('/users/alerts/pause', { studentIds: list.map(s => s.id), until: addDays(todayUk(), 7), reason: 'checked' }),
     `Hidden ${plural(list.length)} for 7 days.`
-  ).then(sel.clear)
+  ).then(ok => ok && sel.clear())
   const resume = ids => run(
     () => api.post('/users/alerts/resume', { studentIds: ids }),
     `Warnings back on for ${plural(ids.length)}.`
-  ).then(pausedSel.clear)
+  ).then(ok => ok && pausedSel.clear())
 
   if (!flagged.length && !paused.length && !notice) return null
 
