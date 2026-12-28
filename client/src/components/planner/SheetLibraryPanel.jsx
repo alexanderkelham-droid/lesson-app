@@ -1,3 +1,4 @@
+import { compareTopics } from '../../lib/dates'
 import { useState, useEffect, useMemo } from 'react'
 import { BookOpen, Check, ChevronRight, Eye, Plus, Search } from 'lucide-react'
 import SheetHistoryBadge from '../shared/SheetHistoryBadge'
@@ -24,7 +25,7 @@ export default function SheetLibraryPanel({ sheets, inLesson, history = {}, onAd
     }
     return Object.keys(map).sort().map(subject => ({
       subject,
-      topics: Object.keys(map[subject]).sort().map(topic => ({
+      topics: Object.keys(map[subject]).sort(compareTopics).map(topic => ({
         topic,
         sheets: map[subject][topic].slice().sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' })),
       })),

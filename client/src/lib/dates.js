@@ -58,3 +58,10 @@ export function sessionNumbers(sessions, studentOf = s => s.lessonPlan?.studentI
   }
   return out
 }
+
+// Folder (topic) order for the sheet library: natural numbers ("Maths 2"
+// before "Maths 10") and calendar months ("…: January" before "…: April")
+const MONTH_NAMES = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
+const monthKey = t => String(t).replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/gi,
+  m => String(MONTH_NAMES.indexOf(m.toLowerCase()) + 1).padStart(2, '0'))
+export const compareTopics = (a, b) => monthKey(a).localeCompare(monthKey(b), undefined, { numeric: true, sensitivity: 'base' })

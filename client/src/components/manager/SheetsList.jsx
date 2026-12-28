@@ -1,3 +1,4 @@
+import { compareTopics } from '../../lib/dates'
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Navbar from '../shared/Navbar'
@@ -33,7 +34,7 @@ export default function SheetsList() {
     })
     return Object.keys(map).sort().map(subject => ({
       subject,
-      topics: Object.keys(map[subject]).sort().map(topic => ({
+      topics: Object.keys(map[subject]).sort(compareTopics).map(topic => ({
         topic,
         sheets: map[subject][topic].sort((a, b) =>
           a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' })
