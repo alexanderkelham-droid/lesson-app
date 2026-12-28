@@ -196,7 +196,7 @@ export default function AiPlanModal({ planId, onClose, onApply, applyLabel = 'Ad
                         <option value={defaultSessionId}>{defaultSessionLabel || 'This lesson'}</option>
                       )}
                       {result.upcomingSessions.map(s => <option key={s.id} value={s.id}>{fmtSession(s)}</option>)}
-                      <option value="">Unscheduled</option>
+                      <option value="">Not in a lesson yet</option>
                     </select>
                   </div>
                   <ul className="space-y-2">

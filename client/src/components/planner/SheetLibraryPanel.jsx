@@ -1,4 +1,4 @@
-import { compareTopics } from '../../lib/dates'
+import { compareTopics, sheetMatches } from '../../lib/dates'
 import { useState, useEffect, useMemo } from 'react'
 import { BookOpen, Check, ChevronRight, Eye, Plus, Search } from 'lucide-react'
 import SheetHistoryBadge from '../shared/SheetHistoryBadge'
@@ -9,12 +9,15 @@ import SheetHistoryBadge from '../shared/SheetHistoryBadge'
 export default function SheetLibraryPanel({ sheets, inLesson, history = {}, onAdd, onPreview, busy = false }) {
   const [search, setSearch] = useState('')
   const [expanded, setExpanded] = useState({})
+  const [subject, setSubject] = useState('')
+  const subjects = useMemo(() => [...new Set(sheets.map(s => s.subject))].sort(), [sheets])
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    if (!q) return sheets
-    return sheets.filter(s => `${s.title} ${s.topic} ${s.subject}`.toLowerCase().includes(q))
-  }, [sheets, search])
+    return sheets.filter(s => (!subject || s.subject === subject) && sheetMatches(s, search))
+  }, [sheets, search, subject])
+
+  // Picking a subject opens it
+  useEffect(() => { if (subject) setExpanded(prev => ({ ...prev, [subject]: true })) }, [subject])
 
   const tree = useMemo(() => {
     const map = {}
@@ -62,6 +65,17 @@ export default function SheetLibraryPanel({ sheets, inLesson, history = {}, onAd
           aria-label="Search sheets"
         />
       </div>
+
+      {subjects.length > 1 && (
+        <div className="flex flex-wrap gap-1.5 mb-3" role="group" aria-label="Subject">
+          {['', ...subjects].map(sub => (
+            <button key={sub || 'all'} type="button" onClick={() => setSubject(sub)} aria-pressed={subject === sub}
+              className={`text-xs px-2.5 py-1 rounded-md border ${subject === sub ? 'bg-redwood-50 border-redwood-200 text-redwood-800 font-medium' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
+              {sub || 'All'}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="max-h-[calc(100vh-260px)] min-h-[200px] overflow-y-auto pr-1 -mr-1">
         {tree.length === 0 ? (

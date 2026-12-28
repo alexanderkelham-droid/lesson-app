@@ -6,7 +6,7 @@ import LoadingSpinner from '../shared/LoadingSpinner'
 import Tour from '../shared/Tour'
 import { studentTour } from '../shared/tourSteps'
 import api from '../../lib/api'
-import { Check, ChevronRight, ClipboardList, Hourglass, BookOpen, Radio, MessageSquareText, History, House } from 'lucide-react'
+import { Check, ChevronRight, ClipboardList, Hourglass, BookOpen, Play, Radio, MessageSquareText, History, House } from 'lucide-react'
 import { fmtDayLong, fmtTime, todayUk, ukDateKey } from '../../lib/datetime'
 import { sessionNumbers, subjectLabel } from '../../lib/dates'
 import { itemResult } from '../../lib/customTypes'
@@ -86,6 +86,14 @@ export default function StudentDashboard() {
   const isRevision = item => !!sheetOf(item) && allItems.some(o =>
     o.id !== item.id && sheetOf(o) === sheetOf(item) && o.status === 'completed' &&
     (o.sequenceOrder < item.sequenceOrder || (o.sequenceOrder === item.sequenceOrder && o.id < item.id)))
+  // The next sheet to do on screen, and whether a lesson is on right now
+  // (from 15 minutes before it starts until it should have finished)
+  const nextSheet = items.find(i => i.status !== 'completed' && i.sheet && !i.sheet.printOnly && !i.sheet.contentJson?.printOnly) || null
+  const lessonOnNow = !!nextSession && (() => {
+    const start = new Date(nextSession.scheduledAt).getTime()
+    const end = start + (nextSession.durationMins || 60) * 60 * 1000
+    return now.getTime() >= start - 15 * 60 * 1000 && now.getTime() <= end
+  })()
   const formatSpent = secs => secs < 60 ? '<1m' : `${Math.round(secs / 60)}m`
 
   return (
@@ -122,23 +130,53 @@ export default function StudentDashboard() {
               </div>
             )}
 
-            {/* Live session button */}
-            <button
-              type="button"
-              data-tour="live-button"
-              onClick={() => navigate(`/student/lesson-plans/${plan.id}/live`)}
-              className="btn-primary w-full mb-6 py-4 px-5 text-base rounded-xl gap-3"
-            >
-              <Radio className="icon-lg" aria-hidden />
-              <span className="text-left">
-                Join live lesson with your tutor
-                {nextLesson && (
-                  <span className="block text-sm font-normal text-white/85">
-                    Next lesson: {fmtDayLong(nextLesson)} at {fmtTime(nextLesson)}{nextExtra ? ` (${nextExtra})` : ''}
-                  </span>
-                )}
-              </span>
-            </button>
+            {/* Main action: join the lesson if one is on now, otherwise the next sheet */}
+            {(lessonOnNow || !nextSheet) ? (
+              <button
+                type="button"
+                data-tour="live-button"
+                onClick={() => navigate(`/student/lesson-plans/${plan.id}/live`)}
+                className="btn-primary w-full mb-3 py-4 px-5 text-base rounded-xl gap-3"
+              >
+                <Radio className="icon-lg" aria-hidden />
+                <span className="text-left">
+                  Join live lesson with your tutor
+                  {nextLesson && (
+                    <span className="block text-sm font-normal text-white/85">
+                      {lessonOnNow ? 'Your lesson is on now' : `Next lesson: ${fmtDayLong(nextLesson)} at ${fmtTime(nextLesson)}${nextExtra ? ` (${nextExtra})` : ''}`}
+                    </span>
+                  )}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate(`/student/sheet/${nextSheet.id}`)}
+                className="btn-primary w-full mb-3 py-4 px-5 text-base rounded-xl gap-3"
+              >
+                <Play className="icon-lg" aria-hidden />
+                <span className="text-left">
+                  Start my next sheet
+                  <span className="block text-sm font-normal text-white/85">{nextSheet.sheet.title}</span>
+                </span>
+              </button>
+            )}
+            {nextSheet && lessonOnNow && (
+              <button type="button" onClick={() => navigate(`/student/sheet/${nextSheet.id}`)} className="btn-secondary w-full mb-6">
+                <Play className="icon" aria-hidden /> Or start my next sheet on my own
+              </button>
+            )}
+            {!lessonOnNow && nextSheet && (
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-6 px-1">
+                <p className="text-sm text-gray-600">
+                  {nextLesson ? <>Next lesson: {fmtDayLong(nextLesson)} at {fmtTime(nextLesson)}{nextExtra ? ` (${nextExtra})` : ''}</> : 'No lesson booked yet'}
+                </p>
+                <button type="button" data-tour="live-button" onClick={() => navigate(`/student/lesson-plans/${plan.id}/live`)} className="btn-ghost btn-sm">
+                  <Radio className="icon-sm" aria-hidden /> Join live lesson
+                </button>
+              </div>
+            )}
+            {!nextSheet && <div className="mb-3" />}
 
             {/* Progress bar */}
             <div data-tour="progress-bar" className="card mb-8">

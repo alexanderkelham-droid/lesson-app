@@ -3,7 +3,7 @@ import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy, arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import {
-  AlertTriangle, ArrowLeft, Check, ClipboardList, Eraser, FileText, Inbox, Plus, Printer, Sparkles, Users, X
+  AlertTriangle, ArrowLeft, Check, ClipboardList, Eraser, FileText, Inbox, Plus, Sparkles, Users, X
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import Navbar from '../shared/Navbar'
@@ -14,7 +14,6 @@ import AiPlanModal from '../shared/AiPlanModal'
 import PrintPackMenu from '../print/PrintPackMenu'
 import useSheetHistory, { repeatConfirmOptions } from '../../hooks/useSheetHistory'
 import api from '../../lib/api'
-import { printPlanUrl } from '../../lib/print'
 import { ukToIso, fmtTime } from '../../lib/datetime'
 import { sameDayOrdinals, sessionLabel } from '../../lib/sessions'
 import { customTypeLabel } from '../../lib/customTypes'
@@ -517,17 +516,6 @@ function SessionPlanner({ planId, basePath, user }) {
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <a
-                    href={printPlanUrl(planId, { session: selectedKey })}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`btn-secondary btn-sm ${lessonItems.length ? '' : 'pointer-events-none opacity-50'}`}
-                    aria-disabled={!lessonItems.length}
-                    tabIndex={lessonItems.length ? undefined : -1}
-                    title="Open this lesson's sheets in the print view"
-                  >
-                    <Printer className="icon-sm" aria-hidden /> Print this lesson
-                  </a>
                   <PrintPackMenu planId={planId} defaultSessionId={selectedSession?.id} />
                 </div>
               </div>

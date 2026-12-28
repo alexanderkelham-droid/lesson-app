@@ -1,4 +1,4 @@
-import { compareTopics } from '../../lib/dates'
+import { compareTopics, sheetMatches } from '../../lib/dates'
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Navbar from '../shared/Navbar'
@@ -58,11 +58,7 @@ export default function SheetsList() {
         topics: s.topics
           .map(t => ({
             ...t,
-            sheets: t.sheets.filter(sh =>
-              !q ||
-              sh.title.toLowerCase().includes(q) ||
-              sh.topic.toLowerCase().includes(q)
-            )
+            sheets: t.sheets.filter(sh => sheetMatches(sh, q))
           }))
           .filter(t => t.sheets.length > 0)
       }))
@@ -150,7 +146,7 @@ export default function SheetsList() {
                 </h2>
                 <div className="divide-y divide-gray-100 border-t border-gray-100">
                   {subjectNode.topics.map(topicNode => (
-                    <details key={topicNode.topic} className="group py-1">
+                    <details key={`${topicNode.topic}-${!!search.trim()}`} open={!!search.trim()} className="group py-1">
                       <summary className="list-none [&::-webkit-details-marker]:hidden text-sm font-medium text-gray-800 cursor-pointer hover:text-redwood-700 py-1.5 flex items-center gap-2">
                         <ChevronRight className="icon text-gray-400 group-open:rotate-90 transition-transform" aria-hidden />
                         {topicNode.topic}

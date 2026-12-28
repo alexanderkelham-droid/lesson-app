@@ -1,3 +1,4 @@
+import { sheetMatches } from '../../lib/dates'
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
@@ -309,13 +310,7 @@ export default function LiveSessionView() {
                 <p className="text-center text-gray-400 text-sm py-6">Loading sheets…</p>
               ) : (
                 allSheets
-                  .filter(s => {
-                    if (!sheetSearch) return true
-                    const q = sheetSearch.toLowerCase()
-                    return s.title.toLowerCase().includes(q) ||
-                           s.topic.toLowerCase().includes(q) ||
-                           s.subject.toLowerCase().includes(q)
-                  })
+                  .filter(s => sheetMatches(s, sheetSearch))
                   .slice(0, 50)
                   .map(sheet => {
                     // Anywhere in the plan, not just this lesson

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import SheetLink from '../shared/SheetLink'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import Navbar from '../shared/Navbar'
 import LoadingSpinner from '../shared/LoadingSpinner'
@@ -66,6 +66,7 @@ const statusConfig = {
 export default function StudentDetail() {
   const { studentId } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const { user } = useAuth()
   const basePath = user?.role === 'tutor' ? '/tutor' : '/manager'
 
@@ -280,7 +281,7 @@ export default function StudentDetail() {
     setDeleteError('')
     try {
       await api.delete(`/users/${studentId}`)
-      navigate(basePath)
+      navigate(`${basePath}?tab=students`)
     } catch (err) {
       setDeleteError(err.response?.data?.error || 'Failed to delete student')
       setDeleting(false)
@@ -358,7 +359,7 @@ export default function StudentDetail() {
       <Navbar title={student.name} />
       <main className="max-w-4xl mx-auto px-4 py-8">
         {/* Back */}
-        <button onClick={() => navigate(basePath)} className="btn-ghost btn-sm -ml-2.5 mb-3">
+        <button onClick={() => (location.key !== 'default' ? navigate(-1) : navigate(`${basePath}?tab=students`))} className="btn-ghost btn-sm -ml-2.5 mb-3">
           <ArrowLeft className="icon-sm" aria-hidden /> Back
         </button>
 
@@ -719,7 +720,7 @@ export default function StudentDetail() {
               <BookOpen className="icon-lg" aria-hidden />
             </div>
             <p className="font-medium text-gray-900">No lesson plan yet</p>
-            <p className="text-sm text-gray-500 mt-1 mb-4">Create a plan to start assigning sheets and scheduling sessions.</p>
+            <p className="text-sm text-gray-500 mt-1 mb-4">Create a plan to start choosing sheets and booking lessons.</p>
             <div className="flex flex-wrap justify-center gap-2">
               <button onClick={() => navigate(`${basePath}/lesson-plans/new?studentId=${studentId}`)} className="btn-primary">
                 <Plus className="icon" aria-hidden /> Create lesson plan

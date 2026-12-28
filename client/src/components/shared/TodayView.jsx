@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { ArrowRight, CalendarDays, CalendarPlus, CalendarX, Check, ClipboardCheck, FileText, MapPin, NotebookPen, Play, Printer, StickyNote, Users } from 'lucide-react'
+import { ArrowRight, CalendarDays, CalendarPlus, CalendarX, Check, ClipboardCheck, FileText, MapPin, NotebookPen, Play, Printer, StickyNote, UserRound, Users } from 'lucide-react'
+import MoreMenu from './MoreMenu'
 import api from '../../lib/api'
 import { printPlanUrl, openInNewTab, downloadOriginalsPack } from '../../lib/print'
 import { DAY_LONG, sessionNumbers, sortSlots, subjectLabel, toSlots, ukDayOfWeek } from '../../lib/dates'
@@ -194,40 +195,43 @@ export default function TodayView({ refreshKey = 0 }) {
           <h2 className="page-title">{dayLabel}</h2>
           <p className="text-sm text-gray-500">{dateLabel} · times are UK time</p>
         </div>
-        {/* Mass print: every lesson's original worksheets for a day, in one PDF */}
+        {/* Print every lesson's worksheets for a day, in one PDF */}
         <div className="card p-3 flex flex-wrap items-center gap-2 max-w-md">
-          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-700">
-            <Printer className="icon text-gray-500" aria-hidden /> Print run
-          </span>
-          <input type="date" value={printDate} onChange={e => setPrintDate(e.target.value)} className="input w-auto text-sm py-1" aria-label="Day to print" />
-          <button
-            onClick={() => setPrintDate(addDaysKey(todayUk(), 1))}
-            className="btn-ghost btn-sm"
-          >
-            Tomorrow
-          </button>
           <button
             onClick={printRun}
             disabled={printing || (printSessions?.length === 0 && printGroups?.length === 0)}
             className="btn-primary btn-sm"
-            title="One PDF of the original worksheets for every lesson that day, each with a cover page"
+            title="One PDF of every lesson's worksheets for that day, with a cover page per student"
           >
-            {printing ? 'Building…' : 'Print all originals'}
+            <Printer className="icon-sm" aria-hidden /> {printing ? 'Building…' : "Print everyone's worksheets"}
           </button>
-          <p className="w-full text-xs text-gray-600">
+          <label className="sr-only" htmlFor="print-day">Day to print</label>
+          <select
+            id="print-day"
+            className="input w-auto text-sm py-1"
+            value={printDate === todayUk() ? 'today' : printDate === addDaysKey(todayUk(), 1) ? 'tomorrow' : 'other'}
+            onChange={e => {
+              const v = e.target.value
+              if (v === 'today') setPrintDate(todayUk())
+              else if (v === 'tomorrow') setPrintDate(addDaysKey(todayUk(), 1))
+              else setPrintDate(addDaysKey(todayUk(), 2))
+            }}
+          >
+            <option value="today">Today</option>
+            <option value="tomorrow">Tomorrow</option>
+            <option value="other">Another day…</option>
+          </select>
+          {printDate !== todayUk() && printDate !== addDaysKey(todayUk(), 1) && (
+            <input type="date" value={printDate} onChange={e => setPrintDate(e.target.value)} className="input w-auto text-sm py-1" aria-label="Day to print" />
+          )}
+          <p className="w-full text-xs text-gray-500">
             {printSessions === null || printGroups === null
               ? 'Checking lessons…'
-              : printSessions.length === 0 && printGroups.length === 0
-                ? 'No lessons on this day.'
-                : (() => {
-                    const lessons = [
-                      ...printGroups.map(g => ({ at: g.scheduledAt, label: `${formatTime(g.scheduledAt)} ${g.title} (group of ${g.members.length})` })),
-                      ...printSessions.filter(ps => !ps.groupSessionId).map(ps => ({ at: ps.scheduledAt, label: `${formatTime(ps.scheduledAt)} ${ps.lessonPlan?.student?.name || 'Lesson'}${ps.subject ? ` (${subjectLabel(ps.subject)})` : ''}` })),
-                    ].sort((a, b) => new Date(a.at) - new Date(b.at))
-                    return <>{lessons.length} lesson{lessons.length === 1 ? '' : 's'}: {lessons.map(l => l.label).join(', ')}</>
-                  })()}
+              : (() => {
+                  const n = printGroups.length + printSessions.filter(ps => !ps.groupSessionId).length
+                  return n === 0 ? 'No lessons on this day.' : `${n} lesson${n === 1 ? '' : 's'}`
+                })()}
           </p>
-          <p className="w-full text-xs text-gray-500">Prints the original PDF worksheets (not the digital versions), with a cover page per lesson.</p>
           {printInfo && <p className="w-full text-xs text-gray-500" role="status">{printInfo}</p>}
           {printWarn && <p className="w-full text-xs text-amber-800 bg-amber-50 rounded-md px-2 py-1.5" role="alert">{printWarn}</p>}
         </div>
@@ -265,7 +269,7 @@ export default function TodayView({ refreshKey = 0 }) {
                     <span className="badge">Group · {count} student{count === 1 ? '' : 's'}</span>
                     {count > 0 && present === count && <span className="badge-success"><Check className="icon-sm" aria-hidden />All present</span>}
                     {count > 0 && present > 0 && present < count && <span className="badge-warning">{present} of {count} present</span>}
-                    {count > 0 && present === 0 && started && <span className="badge-warning">No register yet</span>}
+                    {count > 0 && present === 0 && started && <span className="badge-warning">Register not taken</span>}
                   </div>
                   <p className="text-xs text-gray-500 flex flex-wrap items-center gap-x-2">
                     {group.tutor?.name && <span>with {group.tutor.name}</span>}
@@ -295,9 +299,9 @@ export default function TodayView({ refreshKey = 0 }) {
                     onClick={() => printGroupOriginals(group)}
                     disabled={count === 0}
                     className="btn-secondary btn-sm"
-                    title="Original worksheets for every student in this class, one PDF with a cover page per child"
+                    title="Worksheets for every student in this class, one PDF with a cover page per child"
                   >
-                    <FileText className="icon-sm" aria-hidden /> Originals
+                    <Printer className="icon-sm" aria-hidden /> Print worksheets
                   </button>
                 </div>
               </div>
@@ -337,7 +341,7 @@ export default function TodayView({ refreshKey = 0 }) {
                     )}
                     {numbers.get(session.id) && <span className="badge">{numbers.get(session.id)}</span>}
                     {isAttended && <span className="badge-success"><Check className="icon-sm" aria-hidden />Attended</span>}
-                    {isMissed && <span className="badge-warning">No record yet</span>}
+                    {isMissed && <span className="badge-warning">Not marked yet</span>}
                   </div>
                   <p className="text-xs text-gray-500 truncate">
                     {session.lessonPlan?.title}
@@ -364,34 +368,12 @@ export default function TodayView({ refreshKey = 0 }) {
                       Start
                     </button>
                   )}
-                  {!isAttended && (
-                    <button
-                      onClick={() => navigate(`${basePath}/lesson-plans/${session.lessonPlan.id}/builder?session=${session.id}`)}
-                      className="btn-secondary btn-sm"
-                      title="Plan the work for this lesson"
-                    >
-                      <NotebookPen className="icon-sm" aria-hidden /> Plan
-                    </button>
-                  )}
-                  <button
-                    onClick={() => navigate(`${basePath}/students/${session.lessonPlan.studentId}`)}
-                    className="btn-secondary btn-sm"
-                  >
-                    Open
-                  </button>
-                  <button
-                    onClick={() => openInNewTab(printPlanUrl(session.lessonPlan.id, { session: session.id }))}
-                    className="btn-secondary btn-sm"
-                    title="Print this lesson's sheets"
-                  >
-                    <Printer className="icon-sm" aria-hidden /> Print
-                  </button>
                   <button
                     onClick={() => printOriginals(session)}
                     className="btn-secondary btn-sm"
-                    title="Original scanned worksheets for this lesson, as one PDF"
+                    title="This lesson's worksheets as one PDF"
                   >
-                    <FileText className="icon-sm" aria-hidden /> Originals
+                    <Printer className="icon-sm" aria-hidden /> Print worksheets
                   </button>
                   {isMissed && unfinished > 0 && (
                     <button
@@ -400,16 +382,7 @@ export default function TodayView({ refreshKey = 0 }) {
                       className="btn-secondary btn-sm"
                       title="Copy this lesson's unfinished work into the next lesson"
                     >
-                      <ArrowRight className="icon-sm" aria-hidden /> {busyId === session.id ? 'Moving…' : 'Move work to next lesson'}
-                    </button>
-                  )}
-                  {!isAttended && !isMissed && (
-                    <button
-                      onClick={() => setCancelling(session)}
-                      className="btn-ghost btn-sm"
-                      aria-label={`Cancel ${studentName ? `${studentName}'s` : 'this'} lesson`}
-                    >
-                      <CalendarX className="icon-sm" aria-hidden /> Cancel lesson
+                      <ArrowRight className="icon-sm" aria-hidden /> {busyId === session.id ? 'Moving…' : 'Move unfinished work on'}
                     </button>
                   )}
                   {!isAttended && (
@@ -420,6 +393,12 @@ export default function TodayView({ refreshKey = 0 }) {
                       <Check className="icon-sm" aria-hidden /> Mark attended
                     </button>
                   )}
+                  <MoreMenu items={[
+                    { label: 'Plan this lesson', icon: NotebookPen, hidden: isAttended, onClick: () => navigate(`${basePath}/lesson-plans/${session.lessonPlan.id}/builder?session=${session.id}`) },
+                    { label: 'Student profile', icon: UserRound, onClick: () => navigate(`${basePath}/students/${session.lessonPlan.studentId}`) },
+                    { label: 'Print typed version', icon: FileText, onClick: () => openInNewTab(printPlanUrl(session.lessonPlan.id, { session: session.id })) },
+                    { label: 'Cancel lesson', icon: CalendarX, hidden: isAttended || isMissed, danger: true, onClick: () => setCancelling(session) },
+                  ]} />
                 </div>
               </div>
             )
@@ -429,7 +408,7 @@ export default function TodayView({ refreshKey = 0 }) {
           {expectedNotScheduled.length > 0 && (
             <div className="mt-6">
               <p className="eyebrow mb-2">
-                Scheduled by lesson day · no session created yet
+                Usually in today, not booked yet
               </p>
               <div className="space-y-2">
                 {expectedNotScheduled.map(({ key, student, plan, slot }) => (
@@ -448,13 +427,13 @@ export default function TodayView({ refreshKey = 0 }) {
                       className="btn-secondary btn-sm"
                       title={slot.time ? `Add a lesson today at ${slot.time}` : 'Add a lesson today at 09:00 (change it afterwards)'}
                     >
-                      <CalendarPlus className="icon-sm" aria-hidden /> Schedule
+                      <CalendarPlus className="icon-sm" aria-hidden /> Add to today
                     </button>
                     <button
                       onClick={() => navigate(`${basePath}/students/${student.id}`)}
                       className="btn-ghost btn-sm"
                     >
-                      Open
+                      Student profile
                     </button>
                   </div>
                 ))}

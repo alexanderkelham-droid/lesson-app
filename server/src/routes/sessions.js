@@ -358,7 +358,7 @@ router.get('/:id/live-state', auth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// POST /api/sessions/:id/finalize-item  { itemId }
+// POST /api/sessions/:id/finalize-item  { itemId, manualScore? }
 // Tutor saves the result of a sheet worked on live: the student's live
 // answers become a StudentResponse and the item is marked completed.
 // Score = the tutor's correct/wrong marks if any were made, otherwise auto-scored.
@@ -389,8 +389,18 @@ router.post('/:id/finalize-item', requireRole('manager', 'tutor'), async (req, r
       }
     }
     const marked = Object.entries(effective).filter(([, m]) => m === 'correct' || m === 'wrong');
+    // Paper worksheets: the tutor types the score in (optional)
+    let manualScore;
+    if (req.body.manualScore !== undefined && req.body.manualScore !== '') {
+      manualScore = req.body.manualScore === null ? null : Number(req.body.manualScore);
+      if (manualScore !== null && !(Number.isFinite(manualScore) && manualScore >= 0 && manualScore <= 100)) {
+        return res.status(400).json({ error: 'Score must be between 0 and 100' });
+      }
+    }
     let score = null;
-    if (marked.length > 0) {
+    if (manualScore !== undefined) {
+      score = manualScore === null ? null : Math.round(manualScore);
+    } else if (marked.length > 0) {
       // Tutor's correct/wrong marks, weighted by each question's points
       const total = marked.reduce((sum, [qid]) => sum + pointsFor(qid), 0);
       const earned = marked.filter(([, m]) => m === 'correct').reduce((sum, [qid]) => sum + pointsFor(qid), 0);

@@ -247,6 +247,10 @@ async function main() {
   const fin2 = await T.post(`/sessions/${sid}/finalize-item`, { itemId: liveItem.data.id });
   const liveResps = (await T.get(`/student-responses?lessonPlanItemId=${liveItem.data.id}`)).data;
   check('re-saving a live result updates it (no duplicate)', fin2.data.score === 100 && liveResps.length === 1 && liveResps[0].score === 100, liveResps);
+  check('typed-in score out of range rejected', (await T.post(`/sessions/${sid}/finalize-item`, { itemId: liveItem.data.id, manualScore: 150 })).status === 400);
+  const finPaper = await T.post(`/sessions/${sid}/finalize-item`, { itemId: liveItem.data.id, manualScore: 75 });
+  const paperResps = (await T.get(`/student-responses?lessonPlanItemId=${liveItem.data.id}`)).data;
+  check('paper worksheet: typed-in score is saved', finPaper.data.score === 75 && paperResps.length === 1 && paperResps[0].score === 75, paperResps);
   const afterFin = await T.get(`/lesson-plans/${planA.data.id}`);
   check('live item marked completed', afterFin.data.items.find(i => i.id === liveItem.data.id)?.status === 'completed');
 

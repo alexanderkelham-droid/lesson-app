@@ -100,19 +100,19 @@ export function CancelGroupDialog({ group, onClose, onDone }) {
       const r = await api.post(`/groups/${group.id}/cancel`, { moveWork, applyTo: group.seriesId ? applyTo : 'this' })
       onDone?.(r.data)
     } catch (e) {
-      setError(e.response?.data?.error || 'Could not cancel the group session')
+      setError(e.response?.data?.error || 'Could not cancel the group class')
       setBusy(false)
     }
   }
 
   return (
     <SubDialog
-      title="Cancel group session"
+      title="Cancel group class"
       icon={CalendarX}
       onClose={onClose}
       busy={busy}
       footer={<>
-        <button type="button" onClick={onClose} disabled={busy} className="btn-secondary">Keep session</button>
+        <button type="button" onClick={onClose} disabled={busy} className="btn-secondary">Keep the class</button>
         <button type="button" onClick={submit} disabled={busy} className="btn-primary">{busy ? 'Cancelling…' : 'Cancel session'}</button>
       </>}
     >
@@ -125,7 +125,7 @@ export function CancelGroupDialog({ group, onClose, onDone }) {
         </label>
         <label className="flex items-start gap-2 text-sm cursor-pointer">
           <input type="radio" name={`${name}-move`} checked={moveWork === 'unscheduled'} onChange={() => setMoveWork('unscheduled')} className="mt-0.5 accent-redwood-600" />
-          <span><span className="font-medium">Keep it unscheduled</span><span className="block text-gray-500 text-xs">You'll assign it to a lesson later.</span></span>
+          <span><span className="font-medium">Keep it for later</span><span className="block text-gray-500 text-xs">You'll assign it to a lesson later.</span></span>
         </label>
       </fieldset>
       {group.seriesId && <ApplyToFields value={applyTo} onChange={setApplyTo} name={`${name}-apply`} />}
@@ -232,7 +232,7 @@ export default function GroupDetailPanel({ groupId, onClose, onChanged }) {
       setGroup(r.data)
       setLoadError('')
     } catch (e) {
-      setLoadError(e.response?.data?.error || 'Could not load this group session')
+      setLoadError(e.response?.data?.error || 'Could not load this group class')
     }
   }, [groupId])
 
@@ -366,8 +366,8 @@ export default function GroupDetailPanel({ groupId, onClose, onChanged }) {
           <div className="min-w-0 flex items-start gap-3">
             <span className="w-10 h-10 rounded-full bg-forest-50 text-forest-700 flex items-center justify-center flex-shrink-0"><Users className="icon-lg" aria-hidden /></span>
             <div className="min-w-0">
-              <p className="eyebrow">Group session</p>
-              <h2 id={titleId} className="section-title truncate">{group?.title || (loadError ? 'Group session' : 'Loading…')}</h2>
+              <p className="eyebrow">Group class</p>
+              <h2 id={titleId} className="section-title truncate">{group?.title || (loadError ? 'Group class' : 'Loading…')}</h2>
               {group && (
                 <div className="text-sm text-gray-600 mt-1 space-y-0.5">
                   <p><span className="font-medium text-gray-800">{when.day}</span> · <span className="tabular-nums">{when.time}</span> ({group.durationMins} min)</p>
@@ -403,7 +403,7 @@ export default function GroupDetailPanel({ groupId, onClose, onChanged }) {
                 <button onClick={openAdd} disabled={full} className="btn-secondary btn-sm" title={full ? `Groups are up to ${MAX_GROUP_SIZE} students` : undefined}>
                   <UserPlus className="icon-sm" aria-hidden /> Add students
                 </button>
-                <button onClick={() => setCancelOpen(true)} className="btn-secondary btn-sm"><CalendarX className="icon-sm" aria-hidden /> Cancel session</button>
+                <button onClick={() => setCancelOpen(true)} className="btn-secondary btn-sm"><CalendarX className="icon-sm" aria-hidden /> Cancel class</button>
                 <button onClick={ungroup} disabled={busyId === 'ungroup'} className="btn-ghost btn-sm" title="Remove the group slot; students keep their own lessons">
                   <Unlink className="icon-sm" aria-hidden /> Ungroup
                 </button>

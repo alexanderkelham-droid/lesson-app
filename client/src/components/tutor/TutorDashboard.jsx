@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import Navbar from '../shared/Navbar'
 import LoadingSpinner from '../shared/LoadingSpinner'
@@ -33,8 +33,12 @@ export default function TutorDashboard() {
   const [loading, setLoading]   = useState(true)
   const [loadError, setLoadError] = useState('')
   const [plans, setPlans]       = useState([])
-  const [tab, setTab]           = useState('today') // 'today' | 'students' | 'calendar'
-  const [search, setSearch]     = useState('')
+  // Tab and search live in the address so Back from a student keeps them
+  const [params, setParams] = useSearchParams()
+  const tab = ['today', 'students', 'calendar'].includes(params.get('tab')) ? params.get('tab') : 'today'
+  const setTab = t => setParams(p => { const n = new URLSearchParams(p); t === 'today' ? n.delete('tab') : n.set('tab', t); return n }, { replace: true })
+  const search = params.get('q') || ''
+  const setSearch = q => setParams(p => { const n = new URLSearchParams(p); q ? n.set('q', q) : n.delete('q'); return n }, { replace: true })
   const [tourForce, setTourForce] = useState(false)
   const [showNewGroup, setShowNewGroup] = useState(false)
   const [groupNotice, setGroupNotice] = useState('')
@@ -81,7 +85,7 @@ export default function TutorDashboard() {
           </div>
           <div className="flex gap-2 flex-wrap">
             <button onClick={() => setShowNewGroup(true)} className="btn-secondary">
-              <Users className="icon" aria-hidden /> New group session
+              <Users className="icon" aria-hidden /> New group class
             </button>
             <Link data-tour="new-plan" to="/tutor/lesson-plans/new" className="btn-primary">
               <Plus className="icon" aria-hidden /> New lesson plan
@@ -92,8 +96,6 @@ export default function TutorDashboard() {
         {groupNotice && (
           <p role="status" className="text-sm text-forest-700 bg-forest-50 border border-forest-100 rounded-lg px-3 py-2 mb-4">{groupNotice}</p>
         )}
-
-        <FlaggedStudentsBanner students={students} basePath="/tutor" onChanged={() => api.get('/users/students').then(r => setStudents(r.data)).catch(() => {})} />
 
         {/* Tabs */}
         <div className="tabs mb-5" role="tablist">
@@ -115,7 +117,12 @@ export default function TutorDashboard() {
           ))}
         </div>
 
-        {tab === 'today' && <TodayView refreshKey={refreshKey} />}
+        {tab === 'today' && (
+          <>
+            <FlaggedStudentsBanner students={students} basePath="/tutor" onChanged={() => api.get('/users/students').then(r => setStudents(r.data)).catch(() => {})} />
+            <TodayView refreshKey={refreshKey} />
+          </>
+        )}
 
         {tab === 'calendar' && <CalendarView students={students} plans={plans} refreshKey={refreshKey} />}
 

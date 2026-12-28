@@ -177,7 +177,7 @@ export default function GroupSessionModal({ group = null, defaultDate, defaultTi
       }
       onSaved?.(res.data)
     } catch (err) {
-      setError(err.response?.data?.error || 'Could not save the group session')
+      setError(err.response?.data?.error || 'Could not save the group class')
     } finally {
       setSaving(false)
     }
@@ -196,7 +196,7 @@ export default function GroupSessionModal({ group = null, defaultDate, defaultTi
         <div className="flex items-start justify-between gap-3 px-6 pt-6 pb-3">
           <div className="flex items-center gap-2">
             <span className="w-9 h-9 rounded-full bg-forest-50 text-forest-700 flex items-center justify-center"><Users className="icon" aria-hidden /></span>
-            <h2 id={`${uid}-title`} className="section-title">{isEdit ? 'Edit group session' : 'New group session'}</h2>
+            <h2 id={`${uid}-title`} className="section-title">{isEdit ? 'Edit group class' : 'New group class'}</h2>
           </div>
           <button type="button" onClick={close} className="btn-ghost p-1" aria-label="Close" title="Close"><X className="icon" aria-hidden /></button>
         </div>
@@ -296,7 +296,7 @@ export default function GroupSessionModal({ group = null, defaultDate, defaultTi
           <div className="flex gap-2 justify-end px-6 py-4 border-t border-gray-100">
             <button type="button" onClick={close} disabled={saving} className="btn-secondary">Cancel</button>
             <button type="submit" disabled={saving} className="btn-primary">
-              {saving ? 'Saving…' : isEdit ? 'Save changes' : repeat ? `Create ${Math.min(26, Math.max(1, parseInt(repeatWeeks, 10) || 1)) + 1} sessions` : 'Create group session'}
+              {saving ? 'Saving…' : isEdit ? 'Save changes' : repeat ? `Create ${Math.min(26, Math.max(1, parseInt(repeatWeeks, 10) || 1)) + 1} classes` : 'Create group class'}
             </button>
           </div>
         </form>

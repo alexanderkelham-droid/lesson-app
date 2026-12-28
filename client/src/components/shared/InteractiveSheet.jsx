@@ -43,6 +43,7 @@ export default function InteractiveSheet({
   const [finalizing, setFinalizing] = useState(false)
   const [savedScore, setSavedScore] = useState(undefined)
   const [marksDirty, setMarksDirty] = useState(false)
+  const [paperScore, setPaperScore] = useState('') // paper worksheets: score typed by the tutor
   const [saveError, setSaveError]   = useState('')
 
   const pending = useRef({})      // questionId -> value not yet sent
@@ -181,13 +182,13 @@ export default function InteractiveSheet({
     return req
   }
 
-  async function finalize() {
+  async function finalize(extra = {}) {
     setFinalizing(true)
     setSaveError('')
     try {
       // Make sure every mark has reached the server before saving
       while (pendingMarks.current.size) await Promise.all([...pendingMarks.current])
-      const res = await api.post(`/sessions/${sessionId}/finalize-item`, { itemId })
+      const res = await api.post(`/sessions/${sessionId}/finalize-item`, { itemId, ...extra })
       setSavedScore(res.data.score)
       setMarksDirty(false)
       onFinalized?.()
@@ -219,9 +220,31 @@ export default function InteractiveSheet({
             {isTeacher ? 'This is a paper worksheet (no online version yet). Work through the printed copy together.' : 'This is a paper worksheet. Use the printed copy your tutor gives you.'}
           </p>
           {isTeacher && (
-            <button onClick={() => openOriginalPdf(sheet)} className="btn-secondary mt-4">
-              <FileText className="icon" aria-hidden /> Open original PDF
+            <button onClick={() => openOriginalPdf(sheet)} className="btn-ghost btn-sm mt-3">
+              <FileText className="icon-sm" aria-hidden /> Open original PDF
             </button>
+          )}
+          {isTeacher && (
+            <form
+              className="mt-4 pt-4 border-t border-gray-100 flex flex-wrap items-end justify-center gap-2"
+              onSubmit={e => {
+                e.preventDefault()
+                const n = paperScore === '' ? null : Number(paperScore)
+                if (n !== null && !(n >= 0 && n <= 100)) { setSaveError('Score must be between 0 and 100, or leave blank.'); return }
+                finalize({ manualScore: n })
+              }}
+            >
+              <div className="text-left">
+                <label className="label" htmlFor="paper-score">Score % (optional)</label>
+                <input id="paper-score" type="number" min="0" max="100" step="1" className="input w-28" placeholder="e.g. 80"
+                  value={paperScore} onChange={e => setPaperScore(e.target.value)} />
+              </div>
+              <button type="submit" disabled={finalizing} className="btn-primary">
+                <Check className="icon" aria-hidden /> {finalizing ? 'Saving…' : itemStatus === 'completed' || savedScore !== undefined ? 'Update' : 'Mark done'}
+              </button>
+              {savedScore !== undefined && <p role="status" className="w-full text-sm text-forest-700">Saved{savedScore != null ? `: ${savedScore}%` : ''}.</p>}
+              {saveError && <p role="alert" className="w-full text-sm text-red-700">{saveError}</p>}
+            </form>
           )}
         </div>
       </div>

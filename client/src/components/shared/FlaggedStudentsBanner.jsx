@@ -40,6 +40,8 @@ export default function FlaggedStudentsBanner({ students, basePath, onChanged })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [showPaused, setShowPaused] = useState(false)
+  // Folded by default so today's lessons stay on screen
+  const [expanded, setExpanded] = useState(false)
 
   const flagged = students.filter(s => s.flagged)
   const paused = students.filter(s => s.alertsPaused)
@@ -85,12 +87,29 @@ export default function FlaggedStudentsBanner({ students, basePath, onChanged })
     <div className="mb-6">
       {flagged.length > 0 && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-          <p className="flex items-center gap-2 text-amber-800 font-semibold text-sm">
-            <AlertTriangle className="icon" aria-hidden />
-            {flagged.length} student{flagged.length > 1 ? 's need' : ' needs'} attention
-          </p>
-          {parts.length > 0 && <p className="text-xs text-amber-800/80 mt-0.5 ml-6">{parts.join(', ')}. Open a student to see why, or tick several to deal with them together.</p>}
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p className="flex items-center gap-2 text-amber-800 font-semibold text-sm">
+                <AlertTriangle className="icon" aria-hidden />
+                {flagged.length} student{flagged.length > 1 ? 's need' : ' needs'} attention
+              </p>
+              {parts.length > 0 && <p className="text-xs text-amber-800/80 mt-0.5 ml-6">{parts.join(', ')}.{expanded ? ' Open a student to see why, or tick several to deal with them together.' : ''}</p>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {!expanded && away.length > 1 && (
+                <button type="button" className="btn-secondary btn-sm" disabled={busy} onClick={() => setPausing(away)}
+                  title="For a school holiday or centre break: hide these warnings until everyone is back">
+                  <PauseCircle className="icon-sm" aria-hidden /> Holiday? Pause {away.length === flagged.length ? 'all' : `the ${away.length} with no lessons`}
+                </button>
+              )}
+              <button type="button" className="btn-ghost btn-sm text-amber-900" aria-expanded={expanded} onClick={() => setExpanded(e => !e)}>
+                {expanded ? <ChevronUp className="icon-sm" aria-hidden /> : <ChevronDown className="icon-sm" aria-hidden />}
+                {expanded ? 'Hide list' : 'Show students'}
+              </button>
+            </div>
+          </div>
 
+          {expanded && <>
           <div className="flex flex-wrap items-center justify-between gap-2 mt-3 mb-2.5 min-h-8">
             <SelectAll sel={sel} count={flagged.length} />
             <div className="flex flex-wrap gap-2">
@@ -134,6 +153,7 @@ export default function FlaggedStudentsBanner({ students, basePath, onChanged })
               )
             })}
           </div>
+          </>}
         </div>
       )}
 

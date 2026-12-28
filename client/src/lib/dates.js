@@ -65,3 +65,12 @@ const MONTH_NAMES = ['january', 'february', 'march', 'april', 'may', 'june', 'ju
 const monthKey = t => String(t).replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/gi,
   m => String(MONTH_NAMES.indexOf(m.toLowerCase()) + 1).padStart(2, '0'))
 export const compareTopics = (a, b) => monthKey(a).localeCompare(monthKey(b), undefined, { numeric: true, sensitivity: 'base' })
+
+// Sheet search: every word must appear somewhere in the title, folder or
+// subject, in any order ("january numeracy" finds "Numeracy 5-a-Day: 1 January")
+export function sheetMatches(sheet, query) {
+  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return true
+  const hay = `${sheet.title} ${sheet.topic} ${sheet.subject}`.toLowerCase()
+  return words.every(w => hay.includes(w))
+}

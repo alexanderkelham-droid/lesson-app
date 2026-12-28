@@ -285,7 +285,7 @@ export default function CalendarView({ students, plans, refreshKey = 0 }) {
     }
     if (p.kind === 'group') {
       return (
-        <div className="flex items-center gap-1 px-1 min-w-0 overflow-hidden text-xs leading-5" title={`Group session: ${p.title}, ${p.count} student${p.count === 1 ? '' : 's'}`}>
+        <div className="flex items-center gap-1 px-1 min-w-0 overflow-hidden text-xs leading-5" title={`Group class: ${p.title}, ${p.count} student${p.count === 1 ? '' : 's'}`}>
           <Users className="w-3 h-3 flex-shrink-0" aria-hidden />
           {arg.timeText && <span className="font-semibold tabular-nums flex-shrink-0">{arg.timeText}</span>}
           <span className="truncate font-medium">{arg.event.title}</span>
@@ -335,7 +335,7 @@ export default function CalendarView({ students, plans, refreshKey = 0 }) {
     const newIso = wallToIso(info.event.startStr)
     if (props.seriesId) {
       applyTo = await askApplyTo({
-        title: 'Move group session',
+        title: 'Move group class',
         message: `Move ${props.title} to ${fmtWhen(newIso)}?`,
         confirmLabel: 'Move',
       })
@@ -349,7 +349,7 @@ export default function CalendarView({ students, plans, refreshKey = 0 }) {
       await loadSessions()
     } catch (e) {
       info.revert()
-      setMessage({ kind: 'error', text: e.response?.data?.error || 'Failed to move the group session' })
+      setMessage({ kind: 'error', text: e.response?.data?.error || 'Failed to move the group class' })
     }
   }
 
@@ -427,16 +427,16 @@ export default function CalendarView({ students, plans, refreshKey = 0 }) {
       <style>{CALENDAR_CSS}</style>
 
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <p className="text-xs text-gray-500">All times are UK time. Click an empty day to add a group session there.</p>
+        <p className="text-xs text-gray-500">All times are UK time. Click an empty day to add a group class there.</p>
         <button onClick={() => setCreateAt({ date: todayUk() })} className="btn-secondary btn-sm">
-          <Users className="icon-sm" aria-hidden /> New group session
+          <Users className="icon-sm" aria-hidden /> New group class
         </button>
       </div>
 
       {/* Legend */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4 text-xs">
         {[
-          { label: 'Group session', swatch: GROUP_COLORS, thick: true },
+          { label: 'Group class', swatch: GROUP_COLORS, thick: true },
           { label: 'Maths session', swatch: SUBJECT_COLORS.maths },
           { label: 'English session', swatch: SUBJECT_COLORS.english },
           { label: 'Attended', swatch: STATUS_COLORS.attended },
@@ -514,7 +514,7 @@ export default function CalendarView({ students, plans, refreshKey = 0 }) {
 
             {selectedEvent.kind === 'regular' ? (
               <>
-                <p className="text-sm text-gray-600 mb-3">No session has been created yet for these regular lessons.</p>
+                <p className="text-sm text-gray-600 mb-3">These regular lessons are not booked yet.</p>
                 <ul className="divide-y divide-gray-100 border-y border-gray-100">
                   {selectedEvent.slots.map(({ student, dbDay, slot, plan }, i) => (
                     <li key={`${student.id}-${slot.id ?? i}`} className="py-2.5 flex items-center gap-2">
@@ -640,7 +640,7 @@ export default function CalendarView({ students, plans, refreshKey = 0 }) {
       {editSession && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 p-4" onClick={() => !savingEdit && setEditSession(null)}>
           <div role="dialog" aria-modal="true" aria-label="Reschedule session" className="modal-panel w-full max-w-sm p-6" onClick={e => e.stopPropagation()}>
-            <h3 className="section-title mb-4">Reschedule session</h3>
+            <h3 className="section-title mb-4">Move lesson</h3>
             <div className="space-y-3">
               <div>
                 <label className="label" htmlFor="cal-edit-when">Date and time (UK)</label>
@@ -710,7 +710,7 @@ export default function CalendarView({ students, plans, refreshKey = 0 }) {
           onClose={() => setCreateAt(null)}
           onSaved={r => {
             setCreateAt(null)
-            setMessage({ kind: 'ok', text: r?.occurrences > 1 ? `${r.title} created: ${r.occurrences} weekly sessions.` : `${r?.title || 'Group session'} created.` })
+            setMessage({ kind: 'ok', text: r?.occurrences > 1 ? `${r.title} created: ${r.occurrences} weekly sessions.` : `${r?.title || 'Group class'} created.` })
             loadSessions()
           }}
         />

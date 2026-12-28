@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import Navbar from '../shared/Navbar'
 import LoadingSpinner from '../shared/LoadingSpinner'
 import AddUserModal from './AddUserModal'
@@ -9,8 +9,9 @@ import GroupSessionModal from '../shared/GroupSessionModal'
 import ConfirmModal, { CopyableText } from '../shared/ConfirmModal'
 import Tour from '../shared/Tour'
 import { managerTour } from '../shared/tourSteps'
-import { ArrowRight, ChevronRight, Eye, KeyRound, Library, Pencil, Plus, Search, Trash2, UserPlus, Users, Zap } from 'lucide-react'
+import { ArrowRight, ChevronRight, Eye, KeyRound, Pencil, Plus, Search, Trash2, UserPlus, Users, Zap } from 'lucide-react'
 import FlaggedStudentsBanner from '../shared/FlaggedStudentsBanner'
+import MoreMenu from '../shared/MoreMenu'
 import api from '../../lib/api'
 import { fmtDate } from '../../lib/datetime'
 import { DAY_SHORT, fmtSlot, sortSlots } from '../../lib/dates'
@@ -39,8 +40,14 @@ export default function ManagerDashboard() {
   const [plans, setPlans]       = useState([])
   const [logs, setLogs]         = useState([])
   const [loading, setLoading]   = useState(true)
-  const [tab, setTab]           = useState('today') // 'today' | 'students' | 'tutors' | 'calendar' | 'logs'
-  const [studentSearch, setStudentSearch] = useState('')
+  // The open tab and student search live in the address, so Back from a
+  // student returns to the list you were on
+  const [params, setParams] = useSearchParams()
+  const TABS = ['today', 'students', 'tutors', 'calendar', 'logs']
+  const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'today'
+  const setTab = t => setParams(p => { const n = new URLSearchParams(p); t === 'today' ? n.delete('tab') : n.set('tab', t); return n }, { replace: true })
+  const studentSearch = params.get('q') || ''
+  const setStudentSearch = q => setParams(p => { const n = new URLSearchParams(p); q ? n.set('q', q) : n.delete('q'); return n }, { replace: true })
   const [showAddUser, setShowAddUser] = useState(null) // null | 'student' | 'tutor'
   const [editTutor, setEditTutor] = useState(null)
   const [tutorReset, setTutorReset] = useState(null) // { name, email, password }
@@ -141,26 +148,16 @@ export default function ManagerDashboard() {
       <Navbar title="Manager" onShowTour={() => setTourForce(true)} />
       <main className="max-w-6xl mx-auto px-4 py-8">
         {/* Header row */}
-        <div className="flex items-end justify-between mb-6 flex-wrap gap-4">
-          <div>
-            <h1 className="page-title">Manager dashboard</h1>
-            <p className="text-gray-500 text-sm mt-1">
-              {students.length} student{students.length === 1 ? '' : 's'} · {tutors.length} tutor{tutors.length === 1 ? '' : 's'}
-            </p>
-          </div>
+        <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
+          <p className="text-gray-500 text-sm">
+            {students.length} student{students.length === 1 ? '' : 's'} · {tutors.length} tutor{tutors.length === 1 ? '' : 's'}
+          </p>
           <div className="flex gap-2 flex-wrap">
-            <button data-tour="add-tutor" onClick={() => setShowAddUser('tutor')} className="btn-secondary">
-              <UserPlus className="icon" aria-hidden /> Add tutor
-            </button>
-            <button data-tour="add-student" onClick={() => setShowAddUser('student')} className="btn-secondary">
-              <UserPlus className="icon" aria-hidden /> Add student
-            </button>
-            <button onClick={() => setShowNewGroup(true)} className="btn-secondary">
-              <Users className="icon" aria-hidden /> New group session
-            </button>
-            <Link to="/manager/sheets" className="btn-secondary">
-              <Library className="icon" aria-hidden /> Sheet library
-            </Link>
+            <MoreMenu label="Add" items={[
+              { label: 'Add student', icon: UserPlus, onClick: () => setShowAddUser('student') },
+              { label: 'Add tutor', icon: UserPlus, onClick: () => setShowAddUser('tutor') },
+              { label: 'New group class', icon: Users, onClick: () => setShowNewGroup(true) },
+            ]} size="md" icon={Plus} />
             <Link data-tour="new-plan" to="/manager/lesson-plans/new" className="btn-primary">
               <Plus className="icon" aria-hidden /> New lesson plan
             </Link>
@@ -171,8 +168,6 @@ export default function ManagerDashboard() {
           <p role="status" className="text-sm text-forest-700 bg-forest-50 border border-forest-100 rounded-lg px-3 py-2 mb-4">{groupNotice}</p>
         )}
 
-        <FlaggedStudentsBanner students={students} basePath="/manager" onChanged={() => loadData({ quiet: true })} />
-
         {/* Tabs */}
         <div className="tabs mb-5 flex-wrap" role="tablist">
           {[
@@ -180,7 +175,7 @@ export default function ManagerDashboard() {
             { key: 'students', label: 'Students' },
             { key: 'tutors', label: 'Tutors' },
             { key: 'calendar', label: 'Calendar' },
-            { key: 'logs', label: 'Follow-up logs' }
+            { key: 'logs', label: 'Extra practice log' }
           ].map(t => (
             <button
               key={t.key}
@@ -195,19 +190,29 @@ export default function ManagerDashboard() {
           ))}
         </div>
 
-        {tab === 'today' && <TodayView refreshKey={refreshKey} />}
+        {tab === 'today' && (
+          <>
+            <FlaggedStudentsBanner students={students} basePath="/manager" onChanged={() => loadData({ quiet: true })} />
+            <TodayView refreshKey={refreshKey} />
+          </>
+        )}
 
         {tab === 'students' && (
           <>
-            <div className="relative mb-4 max-w-md">
-              <Search className="icon absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" aria-hidden />
-              <input
-                value={studentSearch}
-                onChange={e => setStudentSearch(e.target.value)}
-                placeholder="Search students by name or email"
-                aria-label="Search students"
-                className="input pl-9"
-              />
+            <div className="flex flex-wrap items-center gap-3 mb-4">
+              <div className="relative flex-1 min-w-[16rem] max-w-md">
+                <Search className="icon absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" aria-hidden />
+                <input
+                  value={studentSearch}
+                  onChange={e => setStudentSearch(e.target.value)}
+                  placeholder="Search students by name or email"
+                  aria-label="Search students"
+                  className="input pl-9"
+                />
+              </div>
+              <button data-tour="add-student" onClick={() => setShowAddUser('student')} className="btn-secondary">
+                <UserPlus className="icon" aria-hidden /> Add student
+              </button>
             </div>
           <div className="card overflow-hidden p-0">
             <table className="w-full text-sm">
@@ -325,6 +330,13 @@ export default function ManagerDashboard() {
 
         {tab === 'tutors' && (
           <div>
+            {tutors.length > 0 && (
+              <div className="flex justify-end mb-4">
+                <button data-tour="add-tutor" onClick={() => setShowAddUser('tutor')} className="btn-secondary">
+                  <UserPlus className="icon" aria-hidden /> Add tutor
+                </button>
+              </div>
+            )}
             {tutors.length === 0 ? (
               <div className="card text-center py-12">
                 <div className="w-12 h-12 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-3">

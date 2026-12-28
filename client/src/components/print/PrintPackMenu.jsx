@@ -122,18 +122,18 @@ export default function PrintPackMenu({ planId, defaultSessionId = null }) {
   return (
     <div className="relative" ref={ref}>
       <button ref={btnRef} type="button" onClick={() => setOpen(o => !o)} className="btn-secondary btn-sm" aria-expanded={open} aria-haspopup="dialog">
-        <Printer className="icon-sm" aria-hidden /> Print lesson pack
+        <Printer className="icon-sm" aria-hidden /> Print worksheets
       </button>
       {open && pos && (
         <div
           role="dialog"
-          aria-label="Print lesson pack"
+          aria-label="Print worksheets"
           className="fixed z-40 bg-white border border-gray-200 rounded-xl shadow-pop p-3 overflow-y-auto text-left"
           style={{ left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxHeight }}
         >
           <p className="eyebrow mb-2">What to print</p>
           {sessions === null ? (
-            <p className="text-sm text-gray-500 py-2">Loading sessions…</p>
+            <p className="text-sm text-gray-500 py-2">Loading lessons…</p>
           ) : (
             <div className="space-y-1 max-h-60 overflow-y-auto">
               {sessions.map((s, i) => (
@@ -145,8 +145,8 @@ export default function PrintPackMenu({ planId, defaultSessionId = null }) {
                   </span>
                 </label>
               ))}
-              {sessions.length === 0 && <p className="text-xs text-gray-500 px-1">No upcoming sessions.</p>}
-              {[['all', 'All items in plan'], ['unscheduled', 'Unscheduled items']].map(([key, label]) => (
+              {sessions.length === 0 && <p className="text-xs text-gray-500 px-1">No upcoming lessons.</p>}
+              {[['all', 'Everything in the plan'], ['unscheduled', 'Work not in a lesson yet']].map(([key, label]) => (
                 <label key={key} className="flex items-center gap-2 text-sm cursor-pointer px-1 py-0.5 rounded hover:bg-gray-50">
                   <input type="radio" name="print-choice" checked={choice === key} onChange={() => setChoice(key)} className="accent-redwood-600" />
                   {label}
@@ -154,28 +154,31 @@ export default function PrintPackMenu({ planId, defaultSessionId = null }) {
               ))}
             </div>
           )}
-          <div className="border-t border-gray-100 mt-2 pt-2 space-y-1">
-            <label className="flex items-center gap-2 text-sm cursor-pointer px-1">
-              <input type="checkbox" checked={answers} onChange={e => setAnswers(e.target.checked)} className="accent-redwood-600" />
-              Include answer key (teacher copy)
-            </label>
-            <label className="flex items-center gap-2 text-sm cursor-pointer px-1">
-              <input type="checkbox" checked={notes} onChange={e => setNotes(e.target.checked)} className="accent-redwood-600" />
-              Include tutor notes
-            </label>
-          </div>
-          <button onClick={go} disabled={sessions === null} className="btn-primary btn-sm w-full mt-3">
-            Open print view (digital)
-          </button>
           <button
             onClick={originals}
             disabled={sessions === null || building}
-            className="btn-secondary btn-sm w-full mt-2"
-            title="One PDF of the original scanned worksheets, in lesson order, ready to print"
+            className="btn-primary btn-sm w-full mt-3"
+            title="One PDF of the worksheets, in lesson order, with a cover page"
           >
             {!building && <FileDown className="icon-sm" aria-hidden />}
-            {building ? 'Building PDF…' : 'Download original sheets (PDF)'}
+            {building ? 'Building PDF…' : 'Print worksheets (PDF)'}
           </button>
+          <details className="mt-2 border-t border-gray-100 pt-2">
+            <summary className="text-xs text-gray-600 cursor-pointer px-1 py-1 hover:text-gray-900">Typed version, answers and notes</summary>
+            <div className="space-y-1 mt-1">
+              <label className="flex items-center gap-2 text-sm cursor-pointer px-1">
+                <input type="checkbox" checked={answers} onChange={e => setAnswers(e.target.checked)} className="accent-redwood-600" />
+                Include answer key (teacher copy)
+              </label>
+              <label className="flex items-center gap-2 text-sm cursor-pointer px-1">
+                <input type="checkbox" checked={notes} onChange={e => setNotes(e.target.checked)} className="accent-redwood-600" />
+                Include tutor notes
+              </label>
+              <button onClick={go} disabled={sessions === null} className="btn-secondary btn-sm w-full mt-1">
+                Print typed version
+              </button>
+            </div>
+          </details>
           {packInfo && <p className="text-xs text-gray-500 mt-1.5" role="status">{packInfo}</p>}
           {packError && <p className="text-xs text-amber-800 bg-amber-50 rounded-md px-2 py-1.5 mt-1.5" role="alert">{packError}</p>}
         </div>

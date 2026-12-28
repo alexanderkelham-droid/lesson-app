@@ -52,11 +52,11 @@ function ApplyToDialog({ title = 'Apply to which sessions?', message, confirmLab
           <legend className="sr-only">Apply to</legend>
           <label className="flex items-start gap-2 text-sm cursor-pointer">
             <input type="radio" name={name} checked={choice === 'this'} onChange={() => setChoice('this')} className="mt-0.5 accent-redwood-600" />
-            <span className="font-medium">This session only</span>
+            <span className="font-medium">This lesson only</span>
           </label>
           <label className="flex items-start gap-2 text-sm cursor-pointer">
             <input type="radio" name={name} checked={choice === 'following'} onChange={() => setChoice('following')} className="mt-0.5 accent-redwood-600" />
-            <span><span className="font-medium">This and following sessions</span><span className="block text-gray-500 text-xs">Every later session in this weekly series.</span></span>
+            <span><span className="font-medium">This and later lessons</span><span className="block text-gray-500 text-xs">Every later lesson in this weekly series.</span></span>
           </label>
         </fieldset>
         <div className="flex gap-2">

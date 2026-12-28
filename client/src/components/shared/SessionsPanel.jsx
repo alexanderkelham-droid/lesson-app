@@ -211,7 +211,7 @@ export default function SessionsPanel({ planId, planTitle, canEdit = true, onCha
         />
       )}
       <div className="flex items-center justify-between mb-3">
-        <h3 className="section-title">Sessions</h3>
+        <h3 className="section-title">Lessons</h3>
         {canEdit && (
           <div className="flex gap-2">
             <button onClick={() => setShowPast(true)} className="btn-ghost btn-sm" title="Add a lesson that has already happened">
@@ -279,7 +279,7 @@ export default function SessionsPanel({ planId, planTitle, canEdit = true, onCha
               <div className="w-10 h-10 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-2">
                 <CalendarDays className="icon-lg" aria-hidden />
               </div>
-              <p className="text-sm font-medium text-gray-900">No sessions yet</p>
+              <p className="text-sm font-medium text-gray-900">No lessons yet</p>
               <p className="text-sm text-gray-500 mt-0.5">Schedule one to track lessons.</p>
             </div>
           )}
@@ -369,7 +369,7 @@ function SessionRow({ session, canEdit, ordinals = {}, onPlan, upcoming, groupTi
             {missed && !cancelledLabel && <span className="badge-warning">No record</span>}
             {cancelledLabel && <span className="badge">Cancelled</span>}
             {session.groupSessionId && (
-              <span className="badge" title="This lesson is part of a group session">
+              <span className="badge" title="This lesson is part of a group class">
                 <Users className="icon-sm" aria-hidden />
                 {groupTitles[session.groupSessionId] ? `Group: ${groupTitles[session.groupSessionId]}` : 'Group lesson'}
               </span>
@@ -436,7 +436,7 @@ function SessionRow({ session, canEdit, ordinals = {}, onPlan, upcoming, groupTi
                           {moveTargets.map(s => (
                             <option key={s.id} value={s.id}>{[formatShort(s.scheduledAt), subjectLabel(s.subject), sessionNumberLabel(ordinals[s.id])].filter(Boolean).join(' · ')}</option>
                           ))}
-                          <option value="unscheduled">Unscheduled</option>
+                          <option value="unscheduled">Not in a lesson yet</option>
                         </select>
                       )}
                     </li>

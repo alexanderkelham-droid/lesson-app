@@ -95,7 +95,7 @@ export default function BringForwardPanel({ items, sessions, ordinals, selectedK
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="w-full flex items-center justify-between gap-2 text-left">
         <span className="flex items-center gap-2">
           <ChevronRight className={`icon text-gray-400 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden />
-          <span className="section-title">Bring forward</span>
+          <span className="section-title">Earlier work</span>
         </span>
         <span className="text-xs text-gray-500">{unfinishedCount} unfinished · {completed.length} done before</span>
       </button>

@@ -77,8 +77,8 @@ export default function SessionHistory({ studentId }) {
         <div className="w-12 h-12 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-3">
           <BookOpen className="icon-lg" aria-hidden />
         </div>
-        <p className="text-gray-900 font-medium">No sessions yet</p>
-        <p className="text-sm text-gray-500 mt-1">Sessions appear here once they're scheduled or auto-generated for a plan.</p>
+        <p className="text-gray-900 font-medium">No lessons yet</p>
+        <p className="text-sm text-gray-500 mt-1">Lessons appear here once they are booked, or set up from the student's weekly lesson days.</p>
       </div>
     )
   }
@@ -152,7 +152,7 @@ export default function SessionHistory({ studentId }) {
             <HistorySession key={session.id} session={session} now={now} ordinal={ordinals[session.id]} />
           ))}
           {filteredSessions.length === 0 && (
-            <p className="text-center text-gray-500 py-8 text-sm">No sessions match this filter.</p>
+            <p className="text-center text-gray-500 py-8 text-sm">No lessons match this filter.</p>
           )}
         </div>
       </div>
@@ -244,7 +244,7 @@ function HistorySession({ session, now, ordinal }) {
 
         {/* Items */}
         {items.length === 0 ? (
-          <p className="text-xs text-gray-500 italic">No items assigned to this session</p>
+          <p className="text-xs text-gray-500 italic">Nothing planned for this lesson</p>
         ) : (
           <div>
             <p className="eyebrow mb-1.5">

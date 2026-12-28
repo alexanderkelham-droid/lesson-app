@@ -52,7 +52,7 @@ export default function CancelLessonModal({ session, itemCount = 0, onClose, onD
             </label>
             <label className="flex items-start gap-2 text-sm cursor-pointer">
               <input type="radio" name="cancel-move-work" checked={moveWork === 'unscheduled'} onChange={() => setMoveWork('unscheduled')} className="mt-0.5 accent-redwood-600" />
-              <span><span className="font-medium">Keep them unscheduled</span><span className="block text-gray-500 text-xs">You'll assign them to a lesson later.</span></span>
+              <span><span className="font-medium">Keep them for later</span><span className="block text-gray-500 text-xs">You'll assign them to a lesson later.</span></span>
             </label>
           </fieldset>
         ) : (

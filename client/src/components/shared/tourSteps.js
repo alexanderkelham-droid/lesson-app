@@ -11,19 +11,13 @@ export const managerTour = [
     target: '[data-tour="tab-today"]',
     placement: 'bottom',
     title: 'Today',
-    body: 'Your default landing — every lesson scheduled for today across the whole centre, with quick Start and Mark attended buttons.',
+    body: 'Your default landing — every lesson scheduled for today across the whole centre, with Start, Print worksheets and Mark attended on each one. Students who need attention show at the top.',
   },
   {
-    target: '[data-tour="add-tutor"]',
+    target: '[data-tour="tab-students"]',
     placement: 'bottom',
-    title: 'Add tutors',
-    body: 'Create tutor accounts so they can sign in and start teaching. They get their own dashboard view.',
-  },
-  {
-    target: '[data-tour="add-student"]',
-    placement: 'bottom',
-    title: 'Add students',
-    body: 'Create student accounts with their age, subject focus, and which days they come in for lessons.',
+    title: 'Students',
+    body: 'Find any student, open their profile, or add a new student. Tutors have their own tab next to it.',
   },
   {
     target: '[data-tour="new-plan"]',
@@ -84,8 +78,8 @@ export const studentTour = [
   {
     target: '[data-tour="live-button"]',
     placement: 'bottom',
-    title: 'Join your live lesson',
-    body: 'When your tutor starts a session, click this big button to join them. You\'ll see the same worksheet and you can type your answers in.',
+    title: 'Your lesson',
+    body: 'When it is lesson time, join your tutor here. You will both see the same worksheet and you can type your answers in.',
   },
   {
     target: '[data-tour="progress-bar"]',

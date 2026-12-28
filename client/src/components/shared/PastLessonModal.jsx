@@ -1,3 +1,4 @@
+import { sheetMatches } from '../../lib/dates'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { X, Plus, Trash2, Search, History, FileText, ClipboardList } from 'lucide-react'
 import api from '../../lib/api'
@@ -34,7 +35,7 @@ export default function PastLessonModal({ planId, studentName, defaultTime = '16
   const matches = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (q.length < 2) return []
-    return sheets.filter(s => `${s.title} ${s.topic} ${s.subject}`.toLowerCase().includes(q)).slice(0, 12)
+    return sheets.filter(s => sheetMatches(s, q)).slice(0, 12)
   }, [search, sheets])
 
   function addSheet(sheet) {
