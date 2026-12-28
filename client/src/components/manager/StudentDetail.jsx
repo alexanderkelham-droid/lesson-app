@@ -11,6 +11,7 @@ import SessionHistory from '../shared/SessionHistory'
 import PrintPackMenu from '../print/PrintPackMenu'
 import AiPlanModal from '../shared/AiPlanModal'
 import PastLessonModal from '../shared/PastLessonModal'
+import StudentAlertsCard from '../shared/StudentAlertsCard'
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, ClipboardList, Copy, FileText, GraduationCap, History, KeyRound, Pencil, Play, Plus, Sparkles, StickyNote, Trash2, UserX, Zap } from 'lucide-react'
 import api from '../../lib/api'
 import { fmtDate, fmtDayTime, ukDateKey } from '../../lib/datetime'
@@ -92,6 +93,7 @@ export default function StudentDetail() {
   const [showAiPlan, setShowAiPlan]       = useState(false)
   const [pastLessonPlanId, setPastLessonPlanId] = useState(null)
   const [creatingPlan, setCreatingPlan]   = useState(false)
+  const [alertsKey, setAlertsKey]         = useState(0) // bump to re-check the warnings
 
   // Record a past lesson. A student with no plan yet gets one first, so the
   // lesson history has somewhere to live.
@@ -157,6 +159,7 @@ export default function StudentDetail() {
         api.get('/lesson-plans')
       ])
       setStudent(userRes.data)
+      setAlertsKey(k => k + 1)
       const studentPlans = plansRes.data.filter(p => p.studentId === parseInt(studentId))
       setPlans(studentPlans)
       const active = (keepPlanId && studentPlans.find(p => p.id === keepPlanId))
@@ -452,6 +455,17 @@ export default function StudentDetail() {
             </div>
           </div>
         </div>
+
+        <StudentAlertsCard
+          studentId={studentId}
+          studentName={student.name}
+          refreshKey={alertsKey}
+          onChanged={() => load()}
+          onRecordLesson={openPastLesson}
+          onPlanAi={activePlan ? () => setShowAiPlan(true) : undefined}
+          onShowHistory={() => setTab('history')}
+          onEditLessons={user?.role === 'manager' ? () => setShowEdit(true) : undefined}
+        />
 
         {/* Plan / History tabs */}
         <div className="tabs mb-5" role="tablist">

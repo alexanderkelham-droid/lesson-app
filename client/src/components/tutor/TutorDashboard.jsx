@@ -8,7 +8,8 @@ import GroupSessionModal from '../shared/GroupSessionModal'
 import CalendarView from '../manager/CalendarView'
 import Tour from '../shared/Tour'
 import { tutorTour } from '../shared/tourSteps'
-import { AlertTriangle, Plus, Search, Users } from 'lucide-react'
+import { Plus, Search, Users } from 'lucide-react'
+import FlaggedStudentsBanner from '../shared/FlaggedStudentsBanner'
 import api from '../../lib/api'
 import { fmtDate } from '../../lib/datetime'
 import { fmtSlot, sortSlots } from '../../lib/dates'
@@ -50,7 +51,6 @@ export default function TutorDashboard() {
 
   useEffect(() => { load() }, [])
 
-  const flagged = students.filter(s => s.flagged)
   const filtered = students.filter(s => {
     if (!search) return true
     const q = search.toLowerCase()
@@ -93,22 +93,7 @@ export default function TutorDashboard() {
           <p role="status" className="text-sm text-forest-700 bg-forest-50 border border-forest-100 rounded-lg px-3 py-2 mb-4">{groupNotice}</p>
         )}
 
-        {flagged.length > 0 && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
-            <p className="flex items-center gap-2 text-amber-800 font-semibold text-sm mb-2"><AlertTriangle className="icon" aria-hidden />{flagged.length} student{flagged.length > 1 ? 's' : ''} may need extra support</p>
-            <div className="flex flex-wrap gap-2">
-              {flagged.map(s => (
-                <button
-                  key={s.id}
-                  onClick={() => navigate(`/tutor/students/${s.id}`)}
-                  className="text-xs font-medium bg-white border border-amber-200 text-amber-800 px-3 py-1 rounded-md hover:bg-amber-100 transition-colors"
-                >
-                  {s.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        <FlaggedStudentsBanner students={students} basePath="/tutor" onChanged={() => api.get('/users/students').then(r => setStudents(r.data)).catch(() => {})} />
 
         {/* Tabs */}
         <div className="tabs mb-5" role="tablist">
@@ -177,7 +162,8 @@ export default function TutorDashboard() {
                           {s.schoolYear && <p className="text-xs text-gray-600 mt-0.5">{s.schoolYear}</p>}
                         </div>
                       </div>
-                      {s.flagged && <span className="badge-warning">Needs attention</span>}
+                      {s.flagged && <span className="badge-warning" title={s.flagReasons?.join(' · ')}>Needs attention</span>}
+                      {s.alertsPaused && <span className="badge">Away</span>}
                     </div>
 
                     {s.slots?.length > 0 && (

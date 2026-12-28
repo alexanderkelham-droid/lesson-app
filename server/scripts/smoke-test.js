@@ -445,6 +445,45 @@ async function main() {
   const aliceRow = stats.data.find(s => s.id === stuA.data.id);
   check('tutor dashboard stats include Alice', !!aliceRow && aliceRow.plan?.id === planA.data.id, aliceRow);
 
+  section('Needs-attention diagnosis and pausing');
+  {
+    const { diagnoseStudent } = require('../src/lib/student-alerts');
+    const now = new Date();
+    const daysAgo = n => new Date(now.getTime() - n * 864e5);
+    const sess = (id, n, extra = {}) => ({ id, scheduledAt: daysAgo(n), attendedAt: null, durationMins: 60, subject: 'maths', items: [], ...extra });
+    const plan = {
+      items: [],
+      sessions: [sess(1, 21, { attendedAt: daysAgo(21) }), sess(2, 14), sess(3, 7), sess(4, -7)],
+    };
+    const d = diagnoseStudent({ lessonDays: [{}] }, plan, now);
+    check('missed lessons are diagnosed with their dates', d.flagged && d.alerts[0].cause === 'unrecorded_lessons' && d.alerts[0].lessons.map(l => l.id).join() === '2,3', d.alerts);
+    check('diagnosis offers the holiday fix and names the next lesson', d.alerts[0].fixes.includes('away') && d.alerts[0].nextLesson?.id === 4);
+    const quiet = diagnoseStudent({ lessonDays: [{}] }, { items: [], sessions: [sess(1, 21, { attendedAt: daysAgo(21) }), sess(4, -3)] }, now);
+    check('no lessons since: says so', quiet.alerts[0]?.cause === 'no_lessons');
+    const p1 = diagnoseStudent({ lessonDays: [{}], alertsPausedUntil: new Date(now.getTime() + 864e5) }, plan, now);
+    check('paused student is not flagged', !p1.flagged && p1.paused && p1.pausedAlerts.includes('no_recent_work'));
+    const ended = diagnoseStudent({ lessonDays: [{}], alertsPausedUntil: daysAgo(2) }, plan, now);
+    check('a pause that just ended restarts the clock', !ended.flagged, ended.alerts);
+    const low = diagnoseStudent({}, { items: [{ id: 1, status: 'completed', sheetId: 5, sheet: { title: 'Fractions' }, studentResponses: [{ score: 40, createdAt: now }] }], sessions: [] }, now);
+    check('low score lists the weakest work', low.alerts[0]?.code === 'low_score' && low.alerts[0].lowest[0].title === 'Fractions');
+
+    const ukKey = d => d.toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+    const until = ukKey(new Date(now.getTime() + 10 * 864e5));
+    const pz = await T.post('/users/alerts/pause', { studentIds: [stuA.data.id], until, reason: 'holiday' });
+    check('tutor pauses warnings for their student', pz.status === 200 && pz.data.paused === 1, pz.data);
+    const afterPause = (await T.get('/users/students')).data.find(s => s.id === stuA.data.id);
+    check('dashboard shows the student as paused, not flagged', afterPause.alertsPaused?.reason === 'holiday' && !afterPause.flagged, afterPause);
+    const al = await T.get(`/users/${stuA.data.id}/alerts`);
+    check('student alerts endpoint reports the pause', al.status === 200 && !!al.data.paused, al.data);
+    check("other tutor can't pause someone else's student", (await t2.post('/users/alerts/pause', { studentIds: [stuA.data.id], until, reason: 'holiday' })).status === 403);
+    check("other tutor can't read someone else's alerts", (await t2.get(`/users/${stuA.data.id}/alerts`)).status === 403);
+    check('pause needs a future date', (await T.post('/users/alerts/pause', { studentIds: [stuA.data.id], until: '2020-01-01' })).status === 400);
+    check('pause needs students', (await T.post('/users/alerts/pause', { studentIds: [], until })).status === 400);
+    const rs = await T.post('/users/alerts/resume', { studentIds: [stuA.data.id] });
+    const afterResume = (await T.get('/users/students')).data.find(s => s.id === stuA.data.id);
+    check('resume turns warnings back on', rs.status === 200 && !afterResume.alertsPaused, afterResume);
+  }
+
   section('Manager deletes');
   const delPlan = await M.del(`/lesson-plans/${tPlan.data.id}`);
   check('manager deletes a plan', delPlan.status === 200);

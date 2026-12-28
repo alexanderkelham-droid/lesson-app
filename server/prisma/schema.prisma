@@ -50,6 +50,9 @@ model User {
   subjectFocus SubjectFocus? @map("subject_focus")
   schoolYear   String?       @map("school_year")   // e.g. "Year 5", "Reception"
   ixlUsername  String?       @map("ixl_username")  // shown on the lesson sheet
+  // "Needs attention" warnings paused until this moment (holiday, illness, checked)
+  alertsPausedUntil  DateTime? @map("alerts_paused_until")
+  alertsPausedReason String?   @map("alerts_paused_reason") // holiday | illness | checked | other
   createdAt    DateTime      @default(now()) @map("created_at")
 
   studentPlans     LessonPlan[]        @relation("StudentPlans")

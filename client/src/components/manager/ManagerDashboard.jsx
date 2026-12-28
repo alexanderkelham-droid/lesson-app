@@ -9,7 +9,8 @@ import GroupSessionModal from '../shared/GroupSessionModal'
 import ConfirmModal, { CopyableText } from '../shared/ConfirmModal'
 import Tour from '../shared/Tour'
 import { managerTour } from '../shared/tourSteps'
-import { AlertTriangle, ArrowRight, ChevronRight, Eye, KeyRound, Library, Pencil, Plus, Search, Trash2, UserPlus, Users, Zap } from 'lucide-react'
+import { ArrowRight, ChevronRight, Eye, KeyRound, Library, Pencil, Plus, Search, Trash2, UserPlus, Users, Zap } from 'lucide-react'
+import FlaggedStudentsBanner from '../shared/FlaggedStudentsBanner'
 import api from '../../lib/api'
 import { fmtDate } from '../../lib/datetime'
 import { DAY_SHORT, fmtSlot, sortSlots } from '../../lib/dates'
@@ -119,7 +120,6 @@ export default function ManagerDashboard() {
     return () => document.removeEventListener('keydown', onKey)
   }, [tutorReset])
 
-  const flagged = students.filter(s => s.flagged)
 
   if (loading) return <><Navbar /><LoadingSpinner /></>
   if (loadError) return (
@@ -171,31 +171,7 @@ export default function ManagerDashboard() {
           <p role="status" className="text-sm text-forest-700 bg-forest-50 border border-forest-100 rounded-lg px-3 py-2 mb-4">{groupNotice}</p>
         )}
 
-        {/* Flagged students alert */}
-        {flagged.length > 0 && (
-          <div className="bg-red-50 border border-red-100 rounded-xl p-4 mb-6">
-            <div className="flex items-center gap-2 mb-2.5">
-              <AlertTriangle className="icon text-red-700" aria-hidden />
-              <span className="text-red-700 font-semibold text-sm">
-                {flagged.length} student{flagged.length > 1 ? 's need' : ' needs'} attention
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {flagged.map(s => (
-                <button
-                  key={s.id}
-                  onClick={() => navigate(`/manager/students/${s.id}`)}
-                  className="text-xs bg-white border border-red-100 text-red-700 px-3 py-1 rounded-md hover:bg-red-100 transition-colors"
-                  title={s.flagReasons?.join(' · ')}
-                  aria-label={`Open ${s.name}, needs attention${s.flagReasons?.length ? `: ${s.flagReasons.join(', ')}` : ''}`}
-                >
-                  <span className="font-medium">{s.name}</span>
-                  {s.flagReasons?.length > 0 && <span className="text-red-700/80"> — {s.flagReasons.join(' · ')}</span>}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        <FlaggedStudentsBanner students={students} basePath="/manager" onChanged={() => loadData({ quiet: true })} />
 
         {/* Tabs */}
         <div className="tabs mb-5 flex-wrap" role="tablist">
@@ -271,7 +247,8 @@ export default function ManagerDashboard() {
                           <p className="text-xs text-gray-500 hidden sm:block">{s.email}</p>
                           {s.schoolYear && <p className="text-xs text-gray-500 md:hidden">{s.schoolYear}</p>}
                         </div>
-                        {s.flagged && <span className="badge-danger ml-1 hidden sm:inline-flex">Flagged</span>}
+                        {s.flagged && <span className="badge-warning ml-1 hidden sm:inline-flex" title={s.flagReasons?.join(' · ')}>Needs attention</span>}
+                        {s.alertsPaused && <span className="badge ml-1 hidden sm:inline-flex">Away</span>}
                       </div>
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell">
