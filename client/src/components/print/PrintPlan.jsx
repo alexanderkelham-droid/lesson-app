@@ -33,7 +33,9 @@ const SUBJECTS = { maths: 'Maths', english: 'English', both: 'English & Maths', 
 // are, else the student's overall focus — same rule as the original-PDF packs
 function coverSubject(subject, items, student) {
   if (SUBJECTS[subject]) return SUBJECTS[subject]
-  const fromSheets = [...new Set(items.map(i => String(i.sheet?.subject || '').toLowerCase()).filter(s => SUBJECTS[s]))]
+  // Library subjects are "English", "Mathematics", "11+"
+  const SHEET_SUBJECT = { english: 'english', mathematics: 'maths', maths: 'maths', '11+': '11plus' }
+  const fromSheets = [...new Set(items.map(i => SHEET_SUBJECT[String(i.sheet?.subject || '').toLowerCase()]).filter(Boolean))]
   if (fromSheets.length === 1) return SUBJECTS[fromSheets[0]]
   if (fromSheets.length > 1) return SUBJECTS.both
   return SUBJECTS[student?.subjectFocus] || ''
