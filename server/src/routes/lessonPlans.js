@@ -4,6 +4,7 @@ const { auth, requireRole } = require('../middleware/auth');
 const { ensureRecurringSessions, resetFutureSessions } = require('../lib/recurring-sessions');
 const { removeStaleCarryCopies } = require('../lib/items');
 const { carryOverIncompleteItems } = require('../lib/lessons');
+const { noteScoreRecorded, settleQuietly } = require('../lib/auto-attend');
 const { suggestLessons, studentContext } = require('../lib/ai-planner');
 const { sendOriginalsPack, packGroupFromPrintData } = require('../lib/originals-pack');
 const { zonedDayRange, zonedDateKey } = require('../lib/time');
@@ -152,6 +153,7 @@ router.get('/', auth, async (req, res, next) => {
 // GET /api/lesson-plans/:id
 router.get('/:id', auth, async (req, res, next) => {
   try {
+    await settleQuietly();
     const { id: planId } = await getPlanForAccess(req, req.params.id);
 
     // Lazily top up recurring sessions on read (no-op if nothing to add)
@@ -444,6 +446,10 @@ router.put('/:id/items/:itemId', requireRole('manager', 'tutor'), async (req, re
       include: { sheet: { select: SHEET_SUMMARY } }
     });
     if (status === 'completed' && current.status !== 'completed') await removeStaleCarryCopies(prisma, itemId);
+    // A task marked done with a score in a lesson: the student was there
+    if ((status !== undefined || score !== undefined) && item.status === 'completed' && item.score != null && item.sessionId) {
+      await noteScoreRecorded(item.sessionId).catch(err => console.error('auto-attend:', err.message));
+    }
     res.json(item);
   } catch (err) {
     if (err.code === 'P2025') return res.status(404).json({ error: 'Item not found' });
@@ -616,6 +622,10 @@ router.post('/:id/process-completion', auth, async (req, res, next) => {
       return followUpItem;
     });
 
+    // Finished on their own device during the lesson: they were there
+    if (response.score != null && item.sessionId) {
+      await noteScoreRecorded(item.sessionId, { by: 'student' }).catch(err => console.error('auto-attend:', err.message));
+    }
     res.json({ success: true, followUpCreated: !!result, followUpItem: result });
   } catch (err) { next(err); }
 });

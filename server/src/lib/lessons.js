@@ -79,7 +79,7 @@ async function cancelLessonSession(session, moveWork = 'next') {
     await prisma.lessonSession.delete({ where: { id: sessionId } });
     deleted = true;
   } else {
-    await prisma.lessonSession.update({ where: { id: sessionId }, data: { notes: `Cancelled${session.notes ? ` — ${session.notes}` : ''}`, groupSessionId: null } });
+    await prisma.lessonSession.update({ where: { id: sessionId }, data: { notes: `Cancelled${session.notes ? ` — ${session.notes}` : ''}`, groupSessionId: null, autoAttendPending: false } });
   }
   return { moved: moved.count, movedTo: target, deleted };
 }

@@ -6,6 +6,7 @@ const { zonedDayRange, zonedDateKey } = require('../lib/time');
 const { calculateScore, isAnswerCorrect, hasAnswerKey } = require('../lib/scoring');
 const { removeStaleCarryCopies } = require('../lib/items');
 const { carryOverIncompleteItems, cancelLessonSession } = require('../lib/lessons');
+const { noteScoreRecorded, settleQuietly } = require('../lib/auto-attend');
 const { sendOriginalsPack, packGroup } = require('../lib/originals-pack');
 const { httpError, parseId, validateIdParam, getPlanForAccess, parseDate } = require('../lib/access');
 
@@ -43,6 +44,7 @@ function liveMap(json) {
 // `date` is a local calendar day in the centre's timezone.
 router.get('/', auth, async (req, res, next) => {
   try {
+    await settleQuietly();
     const { userId, role } = req.user;
     const { date, from, to } = req.query;
 
@@ -177,6 +179,8 @@ router.put('/:id', requireRole('manager', 'tutor'), async (req, res, next) => {
       data.attendedAt = d;
     }
     if (markAttended === true && !data.attendedAt) data.attendedAt = new Date();
+    // Set or cleared by hand: the automatic attendance no longer applies
+    if (attendedAt !== undefined || markAttended === true) data.autoAttendPending = false;
     const duration = parseDuration(req.body.durationMins);
     if (duration !== undefined) data.durationMins = duration;
     if (notes !== undefined) data.notes = notes ? String(notes).slice(0, 5000) : null;
@@ -430,6 +434,8 @@ router.post('/:id/finalize-item', requireRole('manager', 'tutor'), async (req, r
         });
       }
     });
+    // A score means the student was there: mark them attended when the lesson ends
+    if (score != null) await noteScoreRecorded(sessionId).catch(err => console.error('auto-attend:', err.message));
     res.json({ success: true, score });
   } catch (err) { next(err); }
 });

@@ -145,6 +145,9 @@ model LessonSession {
   liveMarks    Json?     @map("live_marks")    // { [itemId]: { [questionId]: 'correct' | 'wrong' } }
   liveUpdatedAt DateTime? @map("live_updated_at")
   studentSeenAt DateTime? @map("student_seen_at") // last time the student's live room polled (presence)
+  // A score was recorded during this lesson: it is marked attended
+  // automatically once the lesson has finished (see lib/auto-attend.js)
+  autoAttendPending Boolean @default(false) @map("auto_attend_pending")
   createdAt    DateTime  @default(now()) @map("created_at")
 
   // Set when this student's lesson is part of a group session (a class)

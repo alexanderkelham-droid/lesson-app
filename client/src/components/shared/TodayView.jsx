@@ -341,7 +341,12 @@ export default function TodayView({ refreshKey = 0 }) {
                     )}
                     {numbers.get(session.id) && <span className="badge">{numbers.get(session.id)}</span>}
                     {isAttended && <span className="badge-success"><Check className="icon-sm" aria-hidden />Attended</span>}
-                    {isMissed && <span className="badge-warning">Not marked yet</span>}
+                    {isMissed && !session.autoAttendPending && <span className="badge-warning">Not marked yet</span>}
+                    {!isAttended && session.autoAttendPending && (
+                      <span className="badge-success" title="A score was recorded in this lesson, so it is marked attended automatically when the lesson ends">
+                        <Check className="icon-sm" aria-hidden />Work scored, attendance automatic
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-gray-500 truncate">
                     {session.lessonPlan?.title}
@@ -375,7 +380,7 @@ export default function TodayView({ refreshKey = 0 }) {
                   >
                     <Printer className="icon-sm" aria-hidden /> Print worksheets
                   </button>
-                  {isMissed && unfinished > 0 && (
+                  {isMissed && unfinished > 0 && !session.autoAttendPending && (
                     <button
                       onClick={() => carryOver(session)}
                       disabled={busyId === session.id}
@@ -385,7 +390,7 @@ export default function TodayView({ refreshKey = 0 }) {
                       <ArrowRight className="icon-sm" aria-hidden /> {busyId === session.id ? 'Moving…' : 'Move unfinished work on'}
                     </button>
                   )}
-                  {!isAttended && (
+                  {!isAttended && !session.autoAttendPending && (
                     <button
                       onClick={() => markAttended(session)}
                       className="btn btn-sm bg-white text-forest-700 border border-forest-100 hover:bg-forest-50"

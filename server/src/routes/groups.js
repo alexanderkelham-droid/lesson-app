@@ -4,6 +4,7 @@
 // on the whole group while every child's work stays individual.
 const express = require('express');
 const crypto = require('crypto');
+const { settleQuietly } = require('../lib/auto-attend');
 const prisma = require('../prisma');
 const { requireRole } = require('../middleware/auth');
 const { httpError, parseId, validateIdParam, parseDate } = require('../lib/access');
@@ -132,6 +133,7 @@ async function targets(group, applyTo) {
 // GET /api/groups?from=&to=
 router.get('/', staff, async (req, res, next) => {
   try {
+    await settleQuietly();
     const where = {};
     if (req.user.role === 'tutor') where.tutorId = req.user.userId;
     const from = parseDate(req.query.from), to = parseDate(req.query.to);

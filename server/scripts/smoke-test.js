@@ -490,6 +490,57 @@ async function main() {
     check('resume turns warnings back on', rs.status === 200 && !afterResume.alertsPaused, afterResume);
   }
 
+  section('Automatic attendance from scores');
+  {
+    const { noteScoreRecorded, settleAutoAttendance } = require('../src/lib/auto-attend');
+    const planId = planA.data.id;
+    const at = mins => new Date(Date.now() + mins * 60000 + Math.floor(Math.random() * 1000));
+    const mk = mins => prisma.lessonSession.create({ data: { lessonPlanId: planId, scheduledAt: at(mins), durationMins: 60 } });
+    const get = id => prisma.lessonSession.findUnique({ where: { id }, select: { attendedAt: true, autoAttendPending: true } });
+
+    // In progress: scoring a task flags it but doesn't mark it yet
+    const now1 = await mk(-20);
+    const done = await T.post(`/lesson-plans/${planId}/items`, { customTitle: 'Spelling test', customType: 'paper', sessionId: now1.id });
+    const left = await T.post(`/lesson-plans/${planId}/items`, { customTitle: 'Reading', customType: 'paper', sessionId: now1.id });
+    await T.put(`/lesson-plans/${planId}/items/${done.data.id}`, { status: 'completed', score: 80 });
+    let s1 = await get(now1.id);
+    check('score during a lesson: flagged, not yet marked attended', s1.autoAttendPending && !s1.attendedAt, s1);
+    check('a lesson still on is not settled', (await settleAutoAttendance({ force: true }), !(await get(now1.id)).attendedAt));
+    // The lesson ends: it is marked attended and unfinished work moves on
+    await prisma.lessonSession.update({ where: { id: now1.id }, data: { scheduledAt: at(-180) } });
+    await settleAutoAttendance({ force: true });
+    s1 = await get(now1.id);
+    const carried = await prisma.lessonPlanItem.count({ where: { carriedFromId: left.data.id } });
+    check('after the lesson ends it is marked attended automatically', !!s1.attendedAt && !s1.autoAttendPending, s1);
+    check('unfinished work from it moves to the next lesson', carried === 1, carried);
+
+    // A future lesson (homework done early) is never marked
+    const later = await mk(3 * 24 * 60);
+    const hw = await T.post(`/lesson-plans/${planId}/items`, { customTitle: 'Early homework', customType: 'paper', sessionId: later.id });
+    await T.put(`/lesson-plans/${planId}/items/${hw.data.id}`, { status: 'completed', score: 90 });
+    const sl = await get(later.id);
+    check('score before the lesson starts: not marked', !sl.attendedAt && !sl.autoAttendPending, sl);
+
+    // Done without a score: not marked
+    const noScore = await mk(-25 + 5);
+    const ns = await T.post(`/lesson-plans/${planId}/items`, { customTitle: 'Chat', customType: 'other', sessionId: noScore.id });
+    await T.put(`/lesson-plans/${planId}/items/${ns.data.id}`, { status: 'completed' });
+    check('marked done without a score: not marked', !(await get(noScore.id)).autoAttendPending);
+
+    // Scored after the lesson by the tutor: marked straight away; by the student (homework later): not
+    const past = await mk(-300);
+    await noteScoreRecorded(past.id, { by: 'student' });
+    check("student's own score after the lesson doesn't count", !(await get(past.id)).attendedAt);
+    await noteScoreRecorded(past.id, { by: 'tutor' });
+    check('tutor scores a finished lesson: marked attended at once', !!(await get(past.id)).attendedAt);
+
+    // Unmarking by hand turns the automatic mark off
+    const undo = await mk(-10);
+    await noteScoreRecorded(undo.id);
+    await T.put(`/sessions/${undo.id}`, { attendedAt: null });
+    check('setting attendance by hand clears the automatic mark', !(await get(undo.id)).autoAttendPending);
+  }
+
   section('Manager deletes');
   const delPlan = await M.del(`/lesson-plans/${tPlan.data.id}`);
   check('manager deletes a plan', delPlan.status === 200);

@@ -1,6 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const { settleQuietly } = require('../lib/auto-attend');
 const prisma = require('../prisma');
 const { auth, requireRole } = require('../middleware/auth');
 const { httpError, parseId, validateIdParam, isValidDayOfWeek, isValidLessonTime, tutorPlanWhere } = require('../lib/access');
@@ -138,6 +139,7 @@ router.get('/', requireRole('manager', 'tutor'), async (req, res, next) => {
 // GET /api/users/students - students with their latest active plan stats
 router.get('/students', requireRole('manager', 'tutor'), async (req, res, next) => {
   try {
+    await settleQuietly();
     const { role, userId } = req.user;
     const planFilter = role === 'tutor' ? tutorPlanWhere(userId) : {};
 
