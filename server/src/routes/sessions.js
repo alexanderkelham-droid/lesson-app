@@ -51,6 +51,12 @@ router.get('/', auth, async (req, res, next) => {
     const where = {};
     if (role === 'student') where.lessonPlan = { studentId: userId };
     else if (role === 'tutor') where.OR = [{ lessonPlan: { tutorId: userId } }, { groupSession: { tutorId: userId } }];
+    // ?studentId=N narrows staff lists to one student (students are already scoped)
+    if (role !== 'student' && req.query.studentId !== undefined) {
+      const sid = Number(req.query.studentId);
+      if (!Number.isInteger(sid) || sid <= 0) return res.status(400).json({ error: 'Invalid studentId' });
+      where.lessonPlan = { studentId: sid };
+    }
 
     if (date) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'date must be YYYY-MM-DD' });

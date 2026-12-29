@@ -157,7 +157,7 @@ export default function StudentDetail() {
     try {
       const [userRes, plansRes] = await Promise.all([
         api.get(`/users/${studentId}`),
-        api.get('/lesson-plans')
+        api.get(`/lesson-plans?studentId=${studentId}`)
       ])
       setStudent(userRes.data)
       setAlertsKey(k => k + 1)

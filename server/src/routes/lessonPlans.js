@@ -127,6 +127,26 @@ router.get('/', auth, async (req, res, next) => {
     const where = role === 'student' ? { studentId: userId }
       : role === 'tutor' ? tutorPlanWhere(userId)
       : {};
+    // ?studentId=N narrows staff lists to one student (students are already scoped)
+    if (role !== 'student' && req.query.studentId !== undefined) {
+      const sid = parseId(req.query.studentId);
+      if (!sid) return res.status(400).json({ error: 'Invalid studentId' });
+      where.studentId = sid; // ANDed with the tutor's OR scope
+    }
+
+    // ?summary=1 skips the items: dashboards and calendars only need the plan
+    // itself, and the full list with every item is megabytes for the centre
+    if (req.query.summary === '1') {
+      const plans = await prisma.lessonPlan.findMany({
+        where,
+        include: {
+          student: { select: { id: true, name: true, email: true } },
+          tutor:   { select: { id: true, name: true, email: true } },
+        },
+        orderBy: { createdAt: 'desc' }
+      });
+      return res.json(plans);
+    }
 
     const plans = await prisma.lessonPlan.findMany({
       where,

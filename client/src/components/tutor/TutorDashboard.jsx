@@ -47,7 +47,7 @@ export default function TutorDashboard() {
   function load() {
     setLoading(true)
     setLoadError('')
-    Promise.all([api.get('/users/students'), api.get('/lesson-plans')])
+    Promise.all([api.get('/users/students'), api.get('/lesson-plans?summary=1')])
       .then(([sRes, pRes]) => { setStudents(sRes.data); setPlans(pRes.data) })
       .catch(err => setLoadError(err.response?.data?.error || 'Failed to load students. Please refresh.'))
       .finally(() => setLoading(false))

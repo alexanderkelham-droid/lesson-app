@@ -35,7 +35,7 @@ export default function SessionHistory({ studentId }) {
     // Pull a wide date range so the entire history of this student fits
     const from = new Date(Date.now() - 365 * 86400000).toISOString()
     const to   = new Date(Date.now() + 90  * 86400000).toISOString()
-    Promise.all([api.get(`/sessions?from=${from}&to=${to}`), api.get('/lesson-plans').catch(() => null)])
+    Promise.all([api.get(`/sessions?from=${from}&to=${to}&studentId=${studentId}`), api.get(`/lesson-plans?studentId=${studentId}`).catch(() => null)])
       .then(([res, plansRes]) => {
         if (cancelled) return
         const filtered = (res.data || []).filter(s => s.lessonPlan?.studentId === parseInt(studentId))

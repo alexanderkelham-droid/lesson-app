@@ -162,6 +162,17 @@ async function main() {
   check('tutor cannot create users', (await T.post('/users', { name: 'x', email: email('x'), password: 'longenough1' })).status === 403);
   const tPlans = await T.get('/lesson-plans');
   check('tutor sees only own plans', tPlans.data.length >= 1 && tPlans.data.every(p => p.tutorId === tutor.data.id));
+
+  // Lighter list requests used by dashboards and the student profile
+  const summary = await M.get('/lesson-plans?summary=1');
+  check('plan summary list has plans but no items', summary.status === 200 && summary.data.some(p => p.id === planA.data.id) && summary.data.every(p => p.items === undefined));
+  const aliceOnly = await M.get(`/lesson-plans?studentId=${stuA.data.id}`);
+  check('plan list filters by student, with items', aliceOnly.status === 200 && aliceOnly.data.length >= 1 && aliceOnly.data.every(p => p.studentId === stuA.data.id) && aliceOnly.data.some(p => p.items?.length >= 2));
+  check('bad studentId on plan list → 400', (await M.get('/lesson-plans?studentId=abc')).status === 400);
+  const tBen = await T.get(`/lesson-plans?studentId=${stuB.data.id}`);
+  check("tutor's student filter stays inside their own plans", tBen.status === 200 && tBen.data.length === 0, tBen.data?.length);
+  const aliceSessions = await M.get(`/sessions?from=${new Date(Date.now() - 86400000).toISOString()}&to=${new Date(Date.now() + 60 * 86400000).toISOString()}&studentId=${stuA.data.id}`);
+  check('session list filters by student', aliceSessions.status === 200 && aliceSessions.data.length >= 4 && aliceSessions.data.every(s => s.lessonPlan?.studentId === stuA.data.id), aliceSessions.data?.length);
   check("tutor cannot open another tutor's plan", (await T.get(`/lesson-plans/${planB2.data.id}`)).status === 403);
   check("tutor cannot add items to another tutor's plan", (await T.post(`/lesson-plans/${planB2.data.id}/items`, { customTitle: 'x' })).status === 403);
   const tPlan = await T.post('/lesson-plans', { title: `[QA] Ben by tutor ${RUN}`, studentId: stuB.data.id, tutorId: tutor2.data.id });

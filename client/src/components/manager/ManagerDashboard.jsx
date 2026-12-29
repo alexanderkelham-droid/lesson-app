@@ -73,7 +73,7 @@ export default function ManagerDashboard() {
     if (!quiet) setLoadError('')
     Promise.all([
       api.get('/users/students'),
-      api.get('/lesson-plans'),
+      api.get('/lesson-plans?summary=1'),
       api.get('/follow-up-rules/logs'),
       api.get('/users')
     ])

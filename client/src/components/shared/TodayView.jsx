@@ -123,7 +123,7 @@ export default function TodayView({ refreshKey = 0 }) {
     Promise.all([
       api.get(`/sessions?date=${todayISO()}`),
       api.get('/users/students'),
-      api.get('/lesson-plans'),
+      api.get('/lesson-plans?summary=1'),
       api.get(`/groups?date=${todayISO()}`).catch(() => ({ data: [] }))
     ])
       .then(([sRes, stRes, pRes, gRes]) => {
